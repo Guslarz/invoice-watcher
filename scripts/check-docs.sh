@@ -70,6 +70,7 @@ for plan in PLAN.md docs/agents/plans/*.md docs/agents/projects/*.md; do
 done
 
 # Backlog notes: frontmatter, triage fields, blocked-by points to existing notes.
+backlog_edges=()
 while IFS= read -r note; do
   require_keys "$note" title kind area added status size blocked-by
   status=$(frontmatter "$note" status)
@@ -79,13 +80,23 @@ while IFS= read -r note; do
   [[ "$blocked_by" =~ ^\[.*\]$ ]] || fail "$note: blocked-by must be a list like [slug, slug]"
   blocked_by=${blocked_by#[}
   blocked_by=${blocked_by%]}
+  note_id=${note#docs/agents/backlog/}
+  note_id=${note_id%.md}
   for slug in ${blocked_by//,/ }; do
-    [[ -f "docs/agents/backlog/$slug.md" ]] || fail "$note: blocked-by '$slug' is not a backlog note"
+    if [[ ! -f "docs/agents/backlog/$slug.md" ]]; then
+      fail "$note: blocked-by '$slug' is not a backlog note"
+    elif [[ "${slug##*/}" != README ]]; then
+      backlog_edges+=("$note_id"$'\t'"$slug")
+    fi
   done
   [[ "$status" != ready || -z "${blocked_by// /}" ]] || fail "$note: a ready note cannot be blocked by other notes"
   [[ "$status" != waiting || -n "$(frontmatter "$note" waiting-for)" ]] \
     || fail "$note: a waiting note needs waiting-for"
 done < <(find docs/agents/backlog -type f -name '*.md' ! -name README.md | sort)
+
+# Feed the validated dependency edges to the graph check.
+printf '%s\n' "${backlog_edges[@]}" | python3 scripts/check-docs-structure.py \
+  || errors=$((errors + 1))
 
 # Repository paths mentioned in agent docs must exist.
 while IFS=: read -r file path; do
