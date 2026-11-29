@@ -51,5 +51,6 @@ missing, check how it was resolved before continuing.
   pull requests: split it in its plan).
 - `blocked-by`: backlog-relative identifiers of notes that must be done first. A `ready` note is never blocked. The pull
   request that deletes a note removes its slug from the `blocked-by` of other notes and
-  re-triages them.
+  re-triages them. See the [documentation structure rules](../specs/build-and-release.md#behavior)
+  for dependency cycles.
 - While triaging, merge notes that describe the same change, and delete notes that will not be done.

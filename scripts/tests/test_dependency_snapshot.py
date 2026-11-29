@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import tempfile
 from pathlib import Path
 import unittest
 
@@ -54,6 +55,24 @@ FROM scratch
             {"pkg:pypi/zensical@1.0": "direct", "pkg:pypi/a-package@2.0": "indirect"},
         )
 
+    def test_release_008_shared_fixture_images_preserve_versions_and_ignore_flags(self):
+        with tempfile.TemporaryDirectory() as directory:
+            resource = Path(directory) / "src/testFixtures/resources/testcontainers-images.properties"
+            resource.parent.mkdir(parents=True)
+            resource.write_text(
+                "# Shared test image pins\n"
+                "kafka.image=apache/kafka:4.3.1\n"
+                "datastore.image=gcr.io/google.com/cloudsdktool/google-cloud-cli:578.0.0-emulators\n"
+                "datastore.flags=--consistency=1 --no-store-on-disk --quiet\n"
+            )
+            entries = list(snapshot.source_dependencies([resource], "owner/repo"))
+        self.assertEqual(entries, [
+            (resource.as_posix(), "pkg:docker/apache/kafka@4.3.1", "direct", "development"),
+            (resource.as_posix(),
+             "pkg:docker/google.com/cloudsdktool/google-cloud-cli@578.0.0-emulators?repository_url=gcr.io",
+             "direct", "development"),
+        ])
+
     @unittest.skipUnless(importlib.util.find_spec("yaml"), "requires the docs Python environment")
     def test_release_008_current_sources(self):
         dependencies = {}
@@ -77,9 +96,12 @@ FROM scratch
             purl.startswith("pkg:docker/apache/kafka@")
             for purl in dependencies["deployments/k8s-apps/workloads/kafka/base/statefulset.yml"]
         ))
-        self.assertTrue(any(source.endswith("IntegrationTest.java")
-                            and any("cloudsdktool/google-cloud-cli@" in purl for purl in packages)
-                            for source, packages in dependencies.items()))
+        fixtures = dependencies[
+            "libs/testing/testcontainers/src/testFixtures/resources/testcontainers-images.properties"
+        ]
+        self.assertTrue(any("cloudsdktool/google-cloud-cli@" in purl for purl in fixtures))
+        self.assertTrue(any(purl.startswith("pkg:docker/apache/kafka@") for purl in fixtures))
+        self.assertEqual(set(fixtures.values()), {"development"})
         self.assertTrue(any(purl.startswith("pkg:githubactions/actions/setup-java@")
                             for purl in dependencies[".github/actions/setup-gradle/action.yml"]))
 
@@ -93,6 +115,8 @@ FROM scratch
         self.assertEqual(triggers["push"], {"branches": ["master"]})
         self.assertEqual(triggers["pull_request"]["branches"], ["master"])
         self.assertIn("scripts/dependency-snapshot.py", triggers["pull_request"]["paths"])
+        self.assertIn("**/src/testFixtures/resources/testcontainers-images.properties",
+                      triggers["pull_request"]["paths"])
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         self.assertEqual(jobs["dependency-submission"]["if"], master_push)
         self.assertNotIn("needs", jobs["dependency-submission"])

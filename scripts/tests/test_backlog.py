@@ -31,6 +31,8 @@ class BacklogInitiativeTest(unittest.TestCase):
             (ROOT / "scripts/check-no-plans.sh").read_text())
         (self.root / "scripts/check-docs.sh").write_text(
             (ROOT / "scripts/check-docs.sh").read_text())
+        (self.root / "scripts/check-docs-structure.py").write_text(
+            (ROOT / "scripts/check-docs-structure.py").read_text())
         (self.backlog / "README.md").write_text("# Backlog\n")
         (self.backlog / "initiative/README.md").write_text("# Temporary roadmap\n")
 
@@ -42,6 +44,50 @@ class BacklogInitiativeTest(unittest.TestCase):
     def check(self):
         return subprocess.run(["bash", "scripts/check-docs.sh"], cwd=self.root,
                               text=True, capture_output=True)
+
+    def spec(self, name, body):
+        specs = self.root / "docs/agents/specs"
+        (specs / f"{name}.md").write_text(
+            f"---\nid: SPEC-{name.upper()}\ntitle: Test\nstatus: implemented\n"
+            f"audience: [developer]\nmodules: []\n---\n{body}")
+        with (specs / "index.md").open("a") as index:
+            index.write(f"- [{name}]({name}.md)\n")
+
+    # RELEASE-009
+    def test_rejects_duplicate_behavior_clause_ids_within_and_across_specs(self):
+        for second in ("first", "second"):
+            with self.subTest(second=second):
+                self.spec("first", "## Behavior\n- **EXAMPLE-001** First definition\n")
+                if second == "first":
+                    first = self.root / "docs/agents/specs/first.md"
+                    with first.open("a") as spec:
+                        spec.write("### Details\n- **EXAMPLE-001** Another definition\n")
+                    location = "first.md:11"
+                else:
+                    self.spec("second", "## Behavior\n- **EXAMPLE-001** Another definition\n")
+                    location = "second.md:9"
+                result = self.check()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(
+                    f"docs/agents/specs/{location}: duplicate behavior clause ID EXAMPLE-001 "
+                    "(also docs/agents/specs/first.md:9)", result.stderr)
+
+    # RELEASE-009
+    def test_allows_repeated_acceptance_citations_and_ignores_fenced_examples(self):
+        self.spec("example", """## Behavior
+- **EXAMPLE-001** Defined here
+
+````markdown
+```
+- **EXAMPLE-001** In a fenced example
+````
+
+## Acceptance
+- **EXAMPLE-001** Given the first scenario
+- **EXAMPLE-001** Given the second scenario
+""")
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_checks_root_and_legacy_untracked_plans(self):
         valid = ("---\nslug: test\nbranch: docs/test\nimpact: INTERNAL\n"
@@ -95,12 +141,30 @@ class BacklogInitiativeTest(unittest.TestCase):
                          ["initiative/task", "prerequisite"])
         self.assertEqual(notes[0]["blocked-by"], ["prerequisite"])
 
-    def test_validates_nested_notes_and_cross_directory_dependencies(self):
+    # RELEASE-009
+    def test_validates_acyclic_nested_dependencies_with_a_shared_prerequisite(self):
         self.note("prerequisite")
         self.note("initiative/first", "[prerequisite]")
-        self.note("initiative/second", "[initiative/first]")
+        self.note("initiative/second", "[initiative/first, prerequisite]")
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    # RELEASE-009
+    def test_rejects_backlog_note_blocked_by_itself(self):
+        self.note("initiative/task", "[initiative/task]")
+        result = self.check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("backlog dependency cycle: initiative/task -> initiative/task", result.stderr)
+
+    # RELEASE-009
+    def test_rejects_cross_directory_backlog_dependency_cycle(self):
+        self.note("initiative/first", "[standalone]")
+        self.note("standalone", "[initiative/second]")
+        self.note("initiative/second", "[initiative/first]")
+        result = self.check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("backlog dependency cycle: initiative/first -> standalone "
+                      "-> initiative/second -> initiative/first", result.stderr)
 
     def test_rejects_missing_dependency_in_nested_note(self):
         self.note("initiative/task", "[initiative/missing]")

@@ -15,6 +15,7 @@ on:
       - '**/Dockerfile.*'
       - '**/*.Dockerfile'
       - '**/src/test/**/*.java'
+      - '**/src/testFixtures/resources/testcontainers-images.properties'
       - 'frontend/.node-version'
       - 'frontend/package.json'
       - 'requirements-docs.txt'

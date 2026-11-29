@@ -21,6 +21,7 @@ TEST_IMAGE = re.compile(
     r'\b(?:DockerImageName\.parse|new\s+(?:KafkaContainer|GenericContainer)(?:<>|<[^>]+>)?)'
     r'\(\s*"([^"\n]+)"\s*\)'
 )
+TEST_FIXTURE_IMAGE = re.compile(r"^[ \t]*[\w.-]+\.image[ \t]*=[ \t]*([^\s#!]+)[ \t]*$", re.MULTILINE)
 IMAGE_NAME = re.compile(r"[a-z0-9][a-z0-9._:/-]*[a-z0-9]|[a-z0-9]")
 IMAGE_TAG = re.compile(r"[\w][\w.-]{0,127}", re.ASCII)
 IMAGE_DIGEST = re.compile(r"[a-zA-Z][a-zA-Z0-9+._-]*:[0-9a-fA-F]{32,}")
@@ -153,6 +154,10 @@ def source_dependencies(paths, repository):
             elif path.suffix in YAML_SUFFIXES and source.startswith(("deployments/k8s-apps/", ".run/files/")):
                 images = manifest_images(yaml_documents(path))
                 scope = "development" if source.startswith(".run/") else "runtime"
+            elif (path.name == "testcontainers-images.properties"
+                  and "/src/testFixtures/resources/" in source):
+                images = TEST_FIXTURE_IMAGE.findall(path.read_text())
+                scope = "development"
             elif path.suffix == ".java" and "/src/test/" in source:
                 images = TEST_IMAGE.findall(path.read_text())
                 scope = "development"
