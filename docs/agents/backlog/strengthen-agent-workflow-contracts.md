@@ -11,12 +11,11 @@ blocked-by: []
 An audit of the current protocols and tooling found these follow-up opportunities. Split them
 into independently reviewable changes during planning; coordinate overlapping protocol edits.
 
-- Strengthen documentation validation: `scripts/check-docs.sh` checks spec document IDs but not
-  behavior-clause uniqueness, requires plan `specs` without resolving those IDs, and checks
-  dependency existence without detecting cycles. Agent Markdown links/anchors are outside the
-  published site's validation. Add targeted checks and tests; handle new specs proposed inside
-  plans explicitly. Remove drafting residue such as the clause-ID reminder in the implemented
-  build-and-release spec. No missing Markdown file targets were found by the audit's basic scan.
+- Resolve spec IDs in plan `specs` and validate agent Markdown links and anchors, which are
+  outside the published site's validation. Add targeted checks and tests, including for new
+  specs proposed in plans. Remove drafting residue such as the clause-ID reminder in the
+  implemented build-and-release spec. The audit's basic scan found no missing Markdown file
+  targets.
 - Align final report status with worker lifecycle. Protocol implement requires `done | blocked`
   even though ordinary stops are awaiting commit review or merge. Use lifecycle phases or
   distinguish report outcome from lifecycle explicitly; waiting for approval is normal.

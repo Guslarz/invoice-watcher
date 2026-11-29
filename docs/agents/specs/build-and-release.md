@@ -59,6 +59,11 @@ the dev environment can run, and a release produces a versioned image and a GitH
   Python packages resolved for the documentation build. Each dependency identifies its declaring
   file. The review path generates and validates the supplemental payload with read-only
   permissions. Only the `master` push path submits it.
+- **RELEASE-009** Documentation structure checks reject duplicate clause IDs defined in spec
+  Behavior sections across the repository. Repeated clause IDs in Acceptance sections are allowed.
+  The checks also reject backlog dependency cycles, including self-dependencies. Duplicate
+  diagnostics identify the clause and both definition locations. Cycle diagnostics show a closed
+  chain of backlog note identifiers.
 
 - **RELEASE-040** The registration backend and Angular frontend are built and packaged as
   separate applications with separate container images. The frontend consumes the repository's
@@ -69,6 +74,15 @@ the dev environment can run, and a release produces a versioned image and a GitH
 Confirm clause identifier availability when applying these changes.
 
 ## Acceptance
+
+- **RELEASE-009** Given two Behavior clauses sharing an ID in the same spec or across specs,
+  when documentation structure checks run, then they fail and report both definition locations.
+- **RELEASE-009** Given one Behavior clause cited by multiple Acceptance scenarios,
+  when documentation structure checks run, then those citations pass the uniqueness check.
+- **RELEASE-009** Given a backlog note depending on itself or a cycle through notes in different
+  directories, when documentation structure checks run, then they fail and show the closed chain.
+- **RELEASE-009** Given backlog notes with acyclic dependencies and shared prerequisites,
+  when documentation structure checks run, then those dependencies pass the cycle check.
 
 - **RELEASE-008** Given a checkout containing the application and Playwright Dockerfiles, Kafka
   manifests and Datastore test image references, when the supplemental payload is generated, then
