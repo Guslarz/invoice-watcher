@@ -44,7 +44,8 @@ class MimeBodyReaderTest {
   void prefersNestedHtmlWithoutResources() throws Exception {
     // given
     MimeBodyPart root = text("<script>untrusted()</script><p>body</p>", "html");
-    root.setHeader("Content-ID", "<root>");
+    root.addHeader("Content-ID", "<unmatched>");
+    root.addHeader("Content-ID", "<root>");
     MimeBodyPart related = container("related", text("resource", "html"), root, text("another resource", "plain"));
     related.setHeader("Content-Type", related.getContentType() + "; start=\"<root>\"");
     MimeBodyPart alternative = container("alternative", text("fallback", "plain"), related);

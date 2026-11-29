@@ -41,7 +41,10 @@
     "development-setup-tests": "scripts/tests/test_dev_setup.py and test_worktree_prune.py: setup preflight/failure propagation and WORKTREE-007 existing-checkout linking. Runtime setup starts no services; Gradle frontend development-server arguments checked separately.",
     "orca-worker-tests": "scripts/tests/test_orca_worker.py: ORCAWORKER-001 through ORCAWORKER-008 contract fixtures. Disposable live Codex structured-chat smoke verified workspace identity, same-conversation continuation, approval-phase cleanup refusal and release/workspace/branch removal. Terminal and other backend combinations use contract tests, not a claim of live parity. Project-selection regression fixtures cover duplicate checkout registrations, hidden projects, archived workspaces, explicit selection and continuation after a project is hidden.",
     "handoff-tests": "scripts/tests/test_handoff.py: approval/context integrity, ownership, direct developer question routing, transport-specific replay, retirement and acceptance fixtures; no live workers launched or stopped.",
-    "orca-developer-launch": "Installed Orca CLI agent launch, terminal show/send/close and chat command schemas and bundled guides reviewed 2026-11-23; installed adapter implementation confirms launch operationId/retry-launch, journaled or handed-to-terminal prompt receipts, worktree inventory identity and ptyKilled close proof. Chat CLI offers rename only; continuation manual and automatic chat retirement unsupported. Contract fixtures are not live session evidence."
+    "orca-developer-launch": "Installed Orca CLI agent launch, terminal show/send/close and chat command schemas and bundled guides reviewed 2026-11-23; installed adapter implementation confirms launch operationId/retry-launch, journaled or handed-to-terminal prompt receipts, worktree inventory identity and ptyKilled close proof. Chat CLI offers rename only; continuation manual and automatic chat retirement unsupported. Contract fixtures are not live session evidence.",
+    "ponytail-install": "https://github.com/DietrichGebert/ponytail/blob/7801d061243d7b753bad0e0b3c057cd250b11755/INSTALL.md",
+    "ponytail-pilot": "[Pilot evidence](ponytail.md#pilot-evidence). Codex CLI 0.169.0 installed the pinned plugin and exposed the enabled review skill in a disposable profile. The pinned skill text was applied explicitly in the project session.",
+    "claude-command-names": "https://code.claude.com/docs/en/commands"
   },
   "reviewed_inputs": {
     ".claude/settings.json": "8dbfba4d85ecdb6ded94679ec80fbd5a7bdcd6bd9ae357e7aa43e4365cc6a047",
@@ -60,44 +63,49 @@
         "file:AGENTS.md",
         "file:CLAUDE.md"
       ],
-      "reviewed": "2026-11-23",
+      "reviewed": "2026-11-29",
       "evidence": [
         "claude-instructions",
         "codex-instructions",
         "opencode-instructions",
         "orca-api",
         "handoff-tests",
-        "orca-developer-launch"
+        "orca-developer-launch",
+        "ponytail-install"
       ],
       "support": {
         "claude": {
           "status": "native",
-          "detail": "CLAUDE.md imports AGENTS.md with Claude file-import syntax.",
+          "detail": "CLAUDE.md imports AGENTS.md with Claude file-import syntax. The shared Ponytail rule uses the pinned native mode or local skill text when available.",
           "references": [
             "CLAUDE.md",
-            "AGENTS.md"
+            "AGENTS.md",
+            "docs/agents/guidelines/ponytail.md"
           ]
         },
         "codex": {
           "status": "native",
-          "detail": "Loads AGENTS.md directly.",
+          "detail": "Loads AGENTS.md directly. The shared Ponytail rule uses the pinned native mode or local skill text when available.",
           "references": [
-            "AGENTS.md"
+            "AGENTS.md",
+            "docs/agents/guidelines/ponytail.md"
           ]
         },
         "opencode": {
           "status": "native",
-          "detail": "Loads AGENTS.md directly.",
+          "detail": "Loads AGENTS.md directly. The shared Ponytail rule uses the pinned native mode or local skill text when available.",
           "references": [
-            "AGENTS.md"
+            "AGENTS.md",
+            "docs/agents/guidelines/ponytail.md"
           ]
         },
         "orca": {
           "status": "alternative",
-          "detail": "Project instructions are read by the hosted backend; Orca does not replace its instruction precedence.",
+          "detail": "Project instructions are read by the hosted backend; Orca does not replace its instruction precedence. The shared Ponytail rule uses the pinned native mode or local skill text when available.",
           "references": [
             "docs/setup/local.md",
-            "AGENTS.md"
+            "AGENTS.md",
+            "docs/agents/guidelines/ponytail.md"
           ]
         }
       }
@@ -344,6 +352,54 @@
             "docs/setup/local.md",
             ".claude/commands/plan.md",
             ".agents/skills/iw-plan/SKILL.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": "command-diff-review",
+      "name": "Workflow: review",
+      "covers": [
+        "command:diff-review",
+        "file:.claude/commands/diff-review.md"
+      ],
+      "reviewed": "2026-11-29",
+      "evidence": [
+        "claude-commands",
+        "codex-skills",
+        "opencode-commands",
+        "orca-api",
+        "claude-command-names"
+      ],
+      "support": {
+        "claude": {
+          "status": "native",
+          "detail": "Invoke /diff-review with an optional target.",
+          "references": [
+            ".claude/commands/diff-review.md"
+          ]
+        },
+        "codex": {
+          "status": "alternative",
+          "detail": "Invoke $iw-diff-review with an optional target.",
+          "references": [
+            ".agents/skills/iw-diff-review/SKILL.md",
+            ".agents/skills/iw-diff-review/agents/openai.yaml"
+          ]
+        },
+        "opencode": {
+          "status": "alternative",
+          "detail": "Invoke the generated V2 /diff-review command with an optional target.",
+          "references": [
+            "opencode.json",
+            ".claude/commands/diff-review.md"
+          ]
+        },
+        "orca": {
+          "status": "alternative",
+          "detail": "Invoke the hosted backend review or ask the agent to follow the canonical command.",
+          "references": [
+            ".claude/commands/diff-review.md"
           ]
         }
       }

@@ -7,6 +7,7 @@ import jakarta.mail.Part;
 import jakarta.mail.internet.ContentType;
 
 import java.io.IOException;
+import java.util.Arrays;
 
 /** Selects decoded bodies without including attachments or related resources. */
 final class MimeBodyReader {
@@ -18,8 +19,9 @@ final class MimeBodyReader {
         || part.isMimeType("message/*")) {
       return ABSENT;
     }
-    if (part.isMimeType("text/html") || part.isMimeType("text/plain")) {
-      String type = part.isMimeType("text/html") ? "text/html" : "text/plain";
+    boolean html = part.isMimeType("text/html");
+    if (html || part.isMimeType("text/plain")) {
+      String type = html ? "text/html" : "text/plain";
       // Jakarta Mail decodes the transfer encoding and declared charset.
       Object content = part.getContent();
       if (!(content instanceof String text)) {
@@ -63,12 +65,8 @@ final class MimeBodyReader {
         return read(child);
       }
       String[] ids = child.getHeader("Content-ID");
-      if (ids != null) {
-        for (String id : ids) {
-          if (start.equals(id)) {
-            return read(child);
-          }
-        }
+      if (ids != null && Arrays.asList(ids).contains(start)) {
+        return read(child);
       }
     }
     return ABSENT;

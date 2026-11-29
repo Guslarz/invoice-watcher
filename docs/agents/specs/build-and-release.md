@@ -56,7 +56,8 @@ the dev environment can run, and a release produces a versioned image and a GitH
   submits a supplemental dependency snapshot to GitHub. The supplemental snapshot records
   external container image references declared in build, test and application deployment sources,
   external actions referenced by repository-local composite actions, and the direct and transitive
-  Python packages resolved for the documentation build. Each dependency identifies its declaring
+  Python packages resolved for the documentation build, and pinned GitHub packages declared for
+  supported local tools. Each dependency identifies its declaring
   file. The review path generates and validates the supplemental payload with read-only
   permissions. Only the `master` push path submits it.
 - **RELEASE-009** Documentation structure checks reject duplicate clause IDs defined in spec
@@ -91,6 +92,8 @@ Confirm clause identifier availability when applying these changes.
 - **RELEASE-008** Given the composite actions and documentation requirements, when the payload is
   generated, then it records the external action pins and labels the resolved PyPI packages as
   direct or indirect.
+- **RELEASE-008** Given a local tool declared at a fixed GitHub commit, when the payload is
+  generated, then it records that commit as a direct development dependency.
 - **RELEASE-008** Given a pull request changing an inventoried source or the generator, when the
   review job runs, then it saves the JSON for inspection without submitting it. Given a
   `master` push, when both submissions succeed, then their detector and correlator identities

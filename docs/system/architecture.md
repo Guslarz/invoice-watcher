@@ -104,7 +104,8 @@ flowchart LR
   `v<version>`, publishes the image tagged `<version>` and creates the GitHub release.
 - **The `Dependency Submission` workflow** sends GitHub the resolved Gradle dependencies and a
   separate snapshot of declared external container images, action pins from local composite
-  actions, and resolved Python documentation packages. GitHub also discovers dependencies such as
+  actions, resolved Python documentation packages, and GitHub commits pinned for local tools.
+  GitHub also discovers dependencies such as
   the frontend workspace packages and workflow-level actions from repository manifests. The
   container entries identify declared image references. The snapshot does not inspect image layers.
 - **Dependabot** opens pull requests every week for newer GitHub Actions and Gradle

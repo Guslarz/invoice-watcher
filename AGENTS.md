@@ -87,6 +87,10 @@ the current change.
 Before editing, read: the spec(s) of the capability, `docs/agents/adr/index.md` (titles only, open
 an ADR only when relevant), and the guideline for the area you touch (`docs/agents/guidelines/`).
 
+After requirements are clear, use [Ponytail](docs/agents/guidelines/ponytail.md) when available
+to choose a design and make code changes. First check what the repository, standard library, or
+existing dependencies already provide.
+
 ## Git workflow
 
 - Keep every agent integration covered for the execution backends Claude Code, Codex CLI and

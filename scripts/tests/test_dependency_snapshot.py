@@ -105,6 +105,12 @@ FROM scratch
         self.assertTrue(any(purl.startswith("pkg:githubactions/actions/setup-java@")
                             for purl in dependencies[".github/actions/setup-gradle/action.yml"]))
 
+    def test_release_008_local_tool_commit_is_a_direct_development_dependency(self):
+        source = Path(snapshot.LOCAL_TOOL_MANIFEST)
+        ponytail = "pkg:github/dietrichgebert/ponytail@7801d061243d7b753bad0e0b3c057cd250b11755"
+        self.assertIn((str(source), ponytail, "direct", "development"),
+                      snapshot.source_dependencies([source], "Guslarz/invoice-watcher"))
+
     @unittest.skipUnless(importlib.util.find_spec("yaml"), "requires the docs Python environment")
     def test_release_008_workflow_submits_only_on_master_push(self):
         workflow, = snapshot.yaml_documents(Path(".github/workflows/dependency-submission.yml"))
@@ -117,6 +123,7 @@ FROM scratch
         self.assertIn("scripts/dependency-snapshot.py", triggers["pull_request"]["paths"])
         self.assertIn("**/src/testFixtures/resources/testcontainers-images.properties",
                       triggers["pull_request"]["paths"])
+        self.assertIn(snapshot.LOCAL_TOOL_MANIFEST, triggers["pull_request"]["paths"])
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         self.assertEqual(jobs["dependency-submission"]["if"], master_push)
         self.assertNotIn("needs", jobs["dependency-submission"])
