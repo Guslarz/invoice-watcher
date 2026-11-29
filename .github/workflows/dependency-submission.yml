@@ -18,7 +18,7 @@ on:
       - '**/src/testFixtures/resources/testcontainers-images.properties'
       - 'frontend/.node-version'
       - 'frontend/package.json'
-      - 'requirements-docs.txt'
+      - 'config/docs/requirements-docs.txt'
       - 'scripts/dependency-snapshot.py'
       - 'scripts/tests/test_dependency_snapshot.py'
 
@@ -60,7 +60,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/dependency-venv"
           "$RUNNER_TEMP/dependency-venv/bin/python" -m pip install \
-            --report "$RUNNER_TEMP/docs-dependencies.json" -r requirements-docs.txt
+            --report "$RUNNER_TEMP/docs-dependencies.json" -r config/docs/requirements-docs.txt
 
       - name: Verify and generate supplemental snapshot
         run: |

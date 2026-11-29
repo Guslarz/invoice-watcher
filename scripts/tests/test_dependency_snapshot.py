@@ -44,12 +44,12 @@ FROM scratch
             {"metadata": {"name": "Zensical", "version": "1.0"}, "requested": True},
             {"metadata": {"name": "A_Package", "version": "2.0"}, "requested": False},
         ]})
-        entries = [("requirements-docs.txt", purl, role, "development") for purl, role in packages]
+        entries = [("config/docs/requirements-docs.txt", purl, role, "development") for purl, role in packages]
         data = snapshot.snapshot(entries + entries, "owner/repo", "a" * 40, "refs/heads/master", "1")
         self.assertNotEqual(data["job"]["correlator"], "dependency_submission-dependency-submission")
-        self.assertEqual(set(data["manifests"]), {"requirements-docs.txt"})
-        manifest = data["manifests"]["requirements-docs.txt"]
-        self.assertEqual(manifest["file"]["source_location"], "requirements-docs.txt")
+        self.assertEqual(set(data["manifests"]), {"config/docs/requirements-docs.txt"})
+        manifest = data["manifests"]["config/docs/requirements-docs.txt"]
+        self.assertEqual(manifest["file"]["source_location"], "config/docs/requirements-docs.txt")
         self.assertEqual(
             {name: value["relationship"] for name, value in manifest["resolved"].items()},
             {"pkg:pypi/zensical@1.0": "direct", "pkg:pypi/a-package@2.0": "indirect"},

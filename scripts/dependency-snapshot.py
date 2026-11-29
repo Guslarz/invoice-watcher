@@ -210,7 +210,7 @@ def main():
         repo = os.environ["GITHUB_REPOSITORY"]
         entries = list(source_dependencies(tracked_files(), repo))
         report = json.loads(args.pip_report.read_text())
-        entries.extend(("requirements-docs.txt", purl, relationship, "development")
+        entries.extend(("config/docs/requirements-docs.txt", purl, relationship, "development")
                        for purl, relationship in python_packages(report))
         data = snapshot(entries, repo, os.environ["GITHUB_SHA"],
                         os.environ["GITHUB_REF"], os.environ["GITHUB_RUN_ID"])

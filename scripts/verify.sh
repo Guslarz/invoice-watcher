@@ -29,10 +29,10 @@ echo "==> Deployment files"
 scripts/check-deployments.sh
 
 echo "==> Documentation site"
-# Zensical is installed into the git-ignored .venv-docs/ and reinstalled when requirements-docs.txt
-# changes. It builds into the git-ignored site/ (it refuses a site_dir outside the project).
+# Reinstall Zensical when the requirements file changes. The site builds into the git-ignored site/.
 venv=.venv-docs
-if [[ ! -x "$venv/bin/zensical" || requirements-docs.txt -nt "$venv/.installed" ]]; then
+docs_requirements=config/docs/requirements-docs.txt
+if [[ ! -x "$venv/bin/zensical" || "$docs_requirements" -nt "$venv/.installed" ]]; then
   rm -rf "$venv"
   if ! python3 -m venv "$venv" >/dev/null 2>&1; then
     rm -rf "$venv"
@@ -41,7 +41,7 @@ if [[ ! -x "$venv/bin/zensical" || requirements-docs.txt -nt "$venv/.installed" 
       exit 1
     fi
   fi
-  "$venv/bin/pip" install --quiet --no-cache-dir -r requirements-docs.txt
+  "$venv/bin/pip" install --quiet --no-cache-dir -r "$docs_requirements"
   touch "$venv/.installed"
 fi
 "$venv/bin/zensical" build --strict
