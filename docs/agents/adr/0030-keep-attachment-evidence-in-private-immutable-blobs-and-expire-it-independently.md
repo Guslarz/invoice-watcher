@@ -1,10 +1,10 @@
 ---
-id: ADR-0029
+id: ADR-0030
 status: accepted
 date: 2026-11-24
 ---
 
-# ADR-0029: Keep attachment evidence in private immutable blobs and expire it independently
+# ADR-0030: Keep attachment evidence in private immutable blobs and expire it independently
 
 ## Context
 
