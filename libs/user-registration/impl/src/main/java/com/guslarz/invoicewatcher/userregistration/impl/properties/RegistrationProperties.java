@@ -1,4 +1,4 @@
-package com.guslarz.invoicewatcher.userregistration.api;
+package com.guslarz.invoicewatcher.userregistration.impl.properties;
 
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;

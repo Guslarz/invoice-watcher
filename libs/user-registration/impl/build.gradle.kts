@@ -5,6 +5,7 @@ plugins {
 description = "Google sign-in, Gmail consent and owner-scoped registration HTTP API."
 
 dependencies {
+  api(projects.libs.oauthGoogleApi)
   api(projects.libs.userRegistrationApi)
 
   implementation(libs.spring.boot.autoconfigure)

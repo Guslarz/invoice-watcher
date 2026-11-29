@@ -225,7 +225,7 @@ Modules: `:apps:mail-producer-app`, `:libs:mail-producer-task`.
 
 ## `invoice-watcher.oauth.google` { #invoice-watcher-oauth-google }
 
-Modules: `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:oauth-google-api`.
+Modules: `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:oauth-google-impl`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
@@ -284,7 +284,7 @@ Modules: `:libs:dao-user-configuration-jpa-impl`.
 
 ## `invoice-watcher.user-registration` { #invoice-watcher-user-registration }
 
-Modules: `:apps:user-registration-backend-app`, `:libs:user-registration-api`.
+Modules: `:apps:user-registration-backend-app`, `:libs:user-registration-impl`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|

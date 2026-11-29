@@ -40,12 +40,12 @@ and `libs/` that contains a `build.gradle.kts`.
 | `:libs:mail-producer-scheduler-api` | `libs/mail-producer/scheduler/api` | Interface of the scheduled mail producer task. |
 | `:libs:mail-producer-scheduler-impl` | `libs/mail-producer/scheduler/impl` | Runs the mail producer task at a fixed rate. |
 | `:libs:mail-producer-task` | `libs/mail-producer/task` | Scan task: reads users, scans their folders and publishes new messages. |
-| `:libs:oauth-google-api` | `libs/oauth/google/api` | Google OAuth contracts and validated client settings. |
+| `:libs:oauth-google-api` | `libs/oauth/google/api` | Google OAuth token, revocation and client credential contracts. |
 | `:libs:oauth-google-impl` | `libs/oauth/google/impl` | Google OAuth grant refresh and revocation with bounded network requests. |
 | `:libs:secret-aes` | `libs/secret/aes` | AES-GCM implementation of secrets, decrypted only when used. |
 | `:libs:secret-api` | `libs/secret/api` | Secret value interface and factory. |
 | `:libs:testing-testcontainers` | `libs/testing/testcontainers` | Test-only container image pins and isolated Kafka and Datastore fixtures. |
-| `:libs:user-registration-api` | `libs/user-registration/api` | Registration contracts and public origin settings. |
+| `:libs:user-registration-api` | `libs/user-registration/api` | Registration capability API module. |
 | `:libs:user-registration-impl` | `libs/user-registration/impl` | Google sign-in, Gmail consent and owner-scoped registration HTTP API. |
 | `:libs:util-aes` | `libs/util/aes` | AES-GCM encryption, decryption and key encoding helpers. |
 
@@ -166,6 +166,6 @@ flowchart TB
   libs_oauth_google_impl --> libs_oauth_google_api
   libs_secret_aes --> libs_secret_api
   libs_secret_aes --> libs_util_aes
-  libs_user_registration_api --> libs_oauth_google_api
+  libs_user_registration_impl --> libs_oauth_google_api
   libs_user_registration_impl --> libs_user_registration_api
 ```
