@@ -21,7 +21,7 @@ Zensical. Options considered:
 ## Decision
 
 - Build the site with Zensical, configured by `zensical.toml`, version pinned in
-  `requirements-docs.txt`.
+  `config/docs/requirements-docs.txt`.
 - Build strictly (`zensical build --strict`) in `scripts/verify.sh` and in the `Docs` workflow,
   so a broken link or anchor fails both. `scripts/verify.sh` installs Zensical into the
   git-ignored `.venv-docs/` of the working tree and never skips the build.
