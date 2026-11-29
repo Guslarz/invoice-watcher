@@ -60,7 +60,12 @@ def library_roots(cache, java_home):
 
 
 def fixture(project, roots, metadata, linked):
-    modules = {"secret": [], "google": ["secret"], "app": ["secret", "google"]}
+    modules = {
+        "secret": [],
+        "google-api": ["secret"],
+        "google-impl": ["secret", "google-api"],
+        "app": ["secret", "google-api", "google-impl"],
+    }
     declarations = []
     for name, dependencies in modules.items():
         path = project / name
@@ -83,16 +88,18 @@ def fixture(project, roots, metadata, linked):
     # java.base is a library root; no dependency on the user's registered SDK names or IDE settings.
     write(project / ".idea/misc.xml", '<project version="4"><component name="ProjectRootManager" '
           'version="2" languageLevel="JDK_25" /></project>')
-    for module, source in [("secret", "libs/secret/api"), ("google", "libs/oauth/google/api")]:
-        for relative in (ROOT / source / "src/main/java").rglob("*.java"):
-            if relative.name not in {"Secret.java", "GoogleOauthProperties.java"}:
-                continue
-            target = project / module / "src/main/java" / relative.relative_to(ROOT / source / "src/main/java")
-            write(target, relative.read_text())
+    sources = {
+        "secret": ("libs/secret/api", "secret/api/Secret.java"),
+        "google-api": ("libs/oauth/google/api", "oauth/google/api/GoogleOauthClientCredentials.java"),
+        "google-impl": ("libs/oauth/google/impl", "oauth/google/impl/properties/GoogleOauthProperties.java"),
+    }
+    for module, (source, filename) in sources.items():
+        relative = Path("src/main/java/com/guslarz/invoicewatcher") / filename
+        write(project / module / relative, (ROOT / source / relative).read_text())
     write(project / "app/src/main/java/fixture/App.java", '''package fixture;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthProperties;
+import com.guslarz.invoicewatcher.oauth.google.impl.properties.GoogleOauthProperties;
 @SpringBootApplication
 @EnableConfigurationProperties(GoogleOauthProperties.class)
 public class App {}
@@ -108,8 +115,8 @@ public class App {}
     else:
         write(config, yaml)
     if metadata:
-        declaration = ROOT / "libs/oauth/google/api/src/main/resources" / ADDITIONAL
-        write(project / "google/src/main/resources" / ADDITIONAL, declaration.read_text())
+        declaration = ROOT / "libs/oauth/google/impl/src/main/resources" / ADDITIONAL
+        write(project / "google-impl/src/main/resources" / ADDITIONAL, declaration.read_text())
 
 
 def inspect(idea, properties, project, profile, results, log):

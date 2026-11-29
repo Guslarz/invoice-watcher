@@ -1,5 +1,6 @@
-package com.guslarz.invoicewatcher.oauth.google.api;
+package com.guslarz.invoicewatcher.oauth.google.impl.properties;
 
+import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthClientCredentials;
 import com.guslarz.invoicewatcher.secret.api.Secret;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -14,4 +15,5 @@ import org.springframework.validation.annotation.Validated;
  */
 @Validated
 @ConfigurationProperties("invoice-watcher.oauth.google")
-public record GoogleOauthProperties(@NotBlank String clientId, @NotNull Secret clientSecret) {}
+public record GoogleOauthProperties(@NotBlank String clientId, @NotNull Secret clientSecret)
+    implements GoogleOauthClientCredentials {}

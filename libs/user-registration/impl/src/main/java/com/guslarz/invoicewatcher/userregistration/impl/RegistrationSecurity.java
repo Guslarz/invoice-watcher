@@ -1,7 +1,7 @@
 package com.guslarz.invoicewatcher.userregistration.impl;
 
-import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthProperties;
-import com.guslarz.invoicewatcher.userregistration.api.RegistrationProperties;
+import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthClientCredentials;
+import com.guslarz.invoicewatcher.userregistration.impl.properties.RegistrationProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,14 +21,17 @@ public class RegistrationSecurity {
 
   @Bean
   ClientRegistrationRepository registrations(
-      GoogleOauthProperties google, RegistrationProperties app) {
+      GoogleOauthClientCredentials google, RegistrationProperties app) {
     return new InMemoryClientRegistrationRepository(
         client("google", google, app, "openid", "email", "profile"),
         client("gmail", google, app, "openid", "email", "profile", "https://mail.google.com/"));
   }
 
   private ClientRegistration client(
-      String id, GoogleOauthProperties google, RegistrationProperties app, String... scopes) {
+      String id,
+      GoogleOauthClientCredentials google,
+      RegistrationProperties app,
+      String... scopes) {
     return CommonOAuth2Provider.GOOGLE
         .getBuilder(id)
         .clientId(google.clientId())

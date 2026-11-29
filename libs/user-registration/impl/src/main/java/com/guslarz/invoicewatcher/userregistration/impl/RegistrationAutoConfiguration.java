@@ -1,13 +1,12 @@
 package com.guslarz.invoicewatcher.userregistration.impl;
 
-import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthProperties;
-import com.guslarz.invoicewatcher.userregistration.api.RegistrationProperties;
+import com.guslarz.invoicewatcher.userregistration.impl.properties.RegistrationProperties;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Import;
 
 @AutoConfiguration
-@EnableConfigurationProperties({RegistrationProperties.class, GoogleOauthProperties.class})
+@EnableConfigurationProperties(RegistrationProperties.class)
 @Import({
   RegistrationService.class,
   RegistrationController.class,

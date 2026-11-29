@@ -2,8 +2,8 @@ package com.guslarz.invoicewatcher.oauth.google.impl;
 
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.GmailGrantDao;
 import com.guslarz.invoicewatcher.oauth.google.api.GmailReconnectionRequiredException;
-import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthProperties;
 import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthService;
+import com.guslarz.invoicewatcher.oauth.google.impl.properties.GoogleOauthProperties;
 import com.guslarz.invoicewatcher.mailconnector.api.mailcredentials.GmailOauthCredentials;
 import com.guslarz.invoicewatcher.secret.api.Secret;
 import com.guslarz.invoicewatcher.secret.api.SecretFactory;

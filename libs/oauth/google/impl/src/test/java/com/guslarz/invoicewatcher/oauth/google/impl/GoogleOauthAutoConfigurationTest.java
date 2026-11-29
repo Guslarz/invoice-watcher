@@ -4,8 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.GmailGrantDao;
-import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthProperties;
+import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthClientCredentials;
 import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthService;
+import com.guslarz.invoicewatcher.oauth.google.impl.properties.GoogleOauthProperties;
 import com.guslarz.invoicewatcher.secret.aes.SecretAesAutoConfiguration;
 import com.guslarz.invoicewatcher.secret.aes.SecretAesProperties;
 import com.guslarz.invoicewatcher.secret.aes.SecretFactoryAesImpl;
@@ -14,6 +15,8 @@ import java.util.Map;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -67,11 +70,16 @@ class GoogleOauthAutoConfigurationTest {
     runner.run(
         context -> {
           // then
-          assertThat(context).hasNotFailed().hasSingleBean(GoogleOauthService.class);
-          var properties = context.getBean(GoogleOauthProperties.class);
-          assertThat(properties.clientId()).isEqualTo("fixture-client");
-          assertThat(properties.clientSecret().getEncrypted()).isEqualTo(encryptedSecret);
-          assertThat(properties.clientSecret().getDecrypted()).isEqualTo("fixture-client-secret");
+          assertThat(context)
+              .hasNotFailed()
+              .hasSingleBean(GoogleOauthService.class)
+              .hasSingleBean(GoogleOauthProperties.class)
+              .hasSingleBean(GoogleOauthClientCredentials.class);
+          var credentials = context.getBean(GoogleOauthClientCredentials.class);
+          assertThat(credentials).isSameAs(context.getBean(GoogleOauthProperties.class));
+          assertThat(credentials.clientId()).isEqualTo("fixture-client");
+          assertThat(credentials.clientSecret().getEncrypted()).isEqualTo(encryptedSecret);
+          assertThat(credentials.clientSecret().getDecrypted()).isEqualTo("fixture-client-secret");
         });
   }
 
@@ -118,6 +126,29 @@ class GoogleOauthAutoConfigurationTest {
           // then
           assertThat(context).hasNotFailed().doesNotHaveBean(GoogleOauthService.class);
           assertThat(context).doesNotHaveBean(GoogleOauthProperties.class);
+          assertThat(context).doesNotHaveBean(GoogleOauthClientCredentials.class);
+        });
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  @DisplayName("REG-016: Google activates only with a client identifier")
+  void keepsGoogleInactiveWithoutClientId(boolean secretConfigured) {
+    // given
+    var runner =
+        secretConfigured
+            ? uut.withPropertyValues("invoice-watcher.oauth.google.client-secret=" + encryptedSecret)
+            : uut;
+
+    // when
+    runner.run(
+        context -> {
+          // then
+          assertThat(context)
+              .hasNotFailed()
+              .doesNotHaveBean(GoogleOauthService.class)
+              .doesNotHaveBean(GoogleOauthProperties.class)
+              .doesNotHaveBean(GoogleOauthClientCredentials.class);
         });
   }
 

@@ -1,6 +1,6 @@
 package com.guslarz.invoicewatcher.oauth.google.impl;
 
-import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthProperties;
+import com.guslarz.invoicewatcher.oauth.google.impl.properties.GoogleOauthProperties;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
