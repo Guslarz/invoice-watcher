@@ -1,7 +1,6 @@
 package com.guslarz.invoicewatcher.userregistration.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -21,6 +20,9 @@ import com.guslarz.invoicewatcher.userregistration.impl.properties.RegistrationP
 import java.net.URI;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
@@ -32,7 +34,27 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
+@ExtendWith(MockitoExtension.class)
 class RegistrationSecurityTest {
+
+  @Mock
+  private ClientRegistrationRepository registrations;
+
+  @Mock
+  private Secret secret;
+
+  @Mock
+  private GoogleOauthClientCredentials credentials;
+
+  @Mock
+  private RegistrationDao registrationDao;
+
+  @Mock
+  private GoogleOauthService google;
+
+  @Mock
+  private SecretFactory secrets;
+
   private static final String PUBLIC_ORIGIN =
       "invoice-watcher.user-registration.public-base-url=https://register.test";
 
@@ -45,22 +67,20 @@ class RegistrationSecurityTest {
       new WebApplicationContextRunner()
           .withConfiguration(AutoConfigurations.of(RegistrationAutoConfiguration.class))
           .withUserConfiguration(TestConfiguration.class)
-          .withBean(RegistrationDao.class, () -> mock(RegistrationDao.class))
-          .withBean(GoogleOauthService.class, () -> mock(GoogleOauthService.class))
-          .withBean(SecretFactory.class, () -> mock(SecretFactory.class))
+          .withBean(RegistrationDao.class, () -> registrationDao)
+          .withBean(GoogleOauthService.class, () -> google)
+          .withBean(SecretFactory.class, () -> secrets)
           .withBean(
               OAuth2AuthorizedClientService.class,
               () ->
                   new InMemoryOAuth2AuthorizedClientService(
-                      mock(ClientRegistrationRepository.class)));
+                      registrations));
 
   private final WebApplicationContextRunner withCredentials =
       uut.withBean(
           GoogleOauthClientCredentials.class,
           () -> {
-            var secret = mock(Secret.class);
             when(secret.getDecrypted()).thenReturn("fixture-client-secret");
-            var credentials = mock(GoogleOauthClientCredentials.class);
             when(credentials.clientId()).thenReturn("fixture-client");
             when(credentials.clientSecret()).thenReturn(secret);
             return credentials;
@@ -119,7 +139,7 @@ class RegistrationSecurityTest {
   void rejectsMissingPublicBaseUrl() {
     // given
     // when
-    withCredentials.run(
+    uut.withBean(GoogleOauthClientCredentials.class, () -> credentials).run(
         context -> {
           // then
           assertThat(context).hasFailed();

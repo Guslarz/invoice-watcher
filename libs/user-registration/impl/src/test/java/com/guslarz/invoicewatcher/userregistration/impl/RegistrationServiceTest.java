@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -23,23 +22,46 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
+import org.mockito.Mock;
 import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
+@ExtendWith(MockitoExtension.class)
 class RegistrationServiceTest {
-  private final RegistrationDao dao = mock(RegistrationDao.class);
-  private final RegistrationService uut =
-      new RegistrationService(dao, mock(GoogleOauthService.class));
+
+  @Mock
+  private GoogleOauthService google;
+
+  @Mock
+  private OidcUser identity;
+
+  @Mock
+  private Secret refreshToken;
+
+  @Mock
+  private Secret latest;
+
+  @Mock
+  private RegistrationDao dao;
+
+  private RegistrationService uut;
+
+  @BeforeEach
+  void setUp() {
+    uut = new RegistrationService(dao, google);
+  }
 
   @Test
   @DisplayName("REG-001: only a verified Google identity can own registration")
   void rejectsUnverifiedIdentity() throws Exception {
     // given
-    var identity = mock(OidcUser.class);
     when(identity.getEmailVerified()).thenReturn(false);
     // when
     var failure = catchThrowable(() -> uut.email(identity));
@@ -54,7 +76,7 @@ class RegistrationServiceTest {
     // given
     var identity = identity();
     var grant =
-        new GmailOauthCredentials(identity.getEmail(), "grant", mock(Secret.class), 0, false);
+        new GmailOauthCredentials(identity.getEmail(), "grant", refreshToken, 0, false);
     // when
     var failure =
         catchThrowable(
@@ -85,7 +107,7 @@ class RegistrationServiceTest {
             .build();
     var current =
         user(
-            new GmailOauthCredentials(identity.getEmail(), "g", mock(Secret.class), 0, false),
+            new GmailOauthCredentials(identity.getEmail(), "g", refreshToken, 0, false),
             folder);
     Mockito.when(
             dao.update(
@@ -115,7 +137,6 @@ class RegistrationServiceTest {
   void preservesLatestTokenInsideTransaction() throws Exception {
     // given
     var identity = identity();
-    var latest = mock(Secret.class);
     var credentials = new GmailOauthCredentials(identity.getEmail(), "g", latest, 4, false);
     var current = user(credentials, FolderConfig.builder().id("f1").name("INBOX").build());
     Mockito.when(
@@ -128,7 +149,7 @@ class RegistrationServiceTest {
     // when
     var updated =
         uut.connect(
-            identity, 0, credentials.toBuilder().refreshToken(mock(Secret.class)).build(), false);
+            identity, 0, credentials.toBuilder().refreshToken(refreshToken).build(), false);
     // then
     var stored = (GmailOauthCredentials) updated.scanConfigs().getFirst().credentials();
     assertThat(stored.refreshToken()).isSameAs(latest);
@@ -144,7 +165,7 @@ class RegistrationServiceTest {
     var identity = identity();
     var current =
         user(
-            new GmailOauthCredentials(identity.getEmail(), "g", mock(Secret.class), 0, false),
+            new GmailOauthCredentials(identity.getEmail(), "g", refreshToken, 0, false),
             FolderConfig.builder().name("INBOX").build());
     when(dao.find(identity.getEmail(), uut.owner(identity))).thenReturn(Optional.of(current));
     // when
@@ -162,7 +183,7 @@ class RegistrationServiceTest {
     var identity = identity();
     var current =
         user(
-            new GmailOauthCredentials(identity.getEmail(), "g", mock(Secret.class), 0, false),
+            new GmailOauthCredentials(identity.getEmail(), "g", refreshToken, 0, false),
             FolderConfig.builder().name("INBOX").build());
     when(dao.find(identity.getEmail(), uut.owner(identity))).thenReturn(Optional.of(current));
     var updated = new AtomicReference<User>();
@@ -193,7 +214,6 @@ class RegistrationServiceTest {
   }
 
   private OidcUser identity() throws Exception {
-    var identity = mock(OidcUser.class);
     when(identity.getIssuer()).thenReturn(new URL("https://accounts.google.com"));
     when(identity.getEmailVerified()).thenReturn(true);
     when(identity.getEmail()).thenReturn("user@example.com");

@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,11 +18,11 @@ import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthService;
 import com.guslarz.invoicewatcher.mailconnector.api.mailcredentials.GmailOauthCredentials;
 import com.guslarz.invoicewatcher.secret.api.Secret;
 import com.guslarz.invoicewatcher.secret.api.SecretFactory;
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +31,8 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -42,14 +43,42 @@ import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
-@ExtendWith(OutputCaptureExtension.class)
+@ExtendWith({OutputCaptureExtension.class, MockitoExtension.class})
 class RegistrationLoginHandlerTest {
-  private final RegistrationService registration = mock(RegistrationService.class);
-  private final GoogleOauthService google = mock(GoogleOauthService.class);
-  private final SecretFactory secrets = mock(SecretFactory.class);
-  private final OAuth2AuthorizedClientService clients = mock(OAuth2AuthorizedClientService.class);
-  private final RegistrationLoginHandler uut =
-      new RegistrationLoginHandler(registration, google, secrets, clients);
+
+  @Mock
+  private OAuth2AuthorizedClient authorized;
+
+  @Mock
+  private OAuth2AccessToken access;
+
+  @Mock
+  private Secret refreshToken;
+
+  @Mock
+  private OidcUser subjectIdentity;
+
+  @Mock
+  private OidcUser otherIdentity;
+
+  @Mock
+  private RegistrationService registration;
+
+  @Mock
+  private GoogleOauthService google;
+
+  @Mock
+  private SecretFactory secrets;
+
+  @Mock
+  private OAuth2AuthorizedClientService clients;
+
+  private RegistrationLoginHandler uut;
+
+  @BeforeEach
+  void setUp() {
+    uut = new RegistrationLoginHandler(registration, google, secrets, clients);
+  }
 
   @AfterEach
   void clearsSecurityContext() {
@@ -60,7 +89,8 @@ class RegistrationLoginHandlerTest {
   @DisplayName("REG-013: expired Gmail authorization automatically continues consent during login")
   void redirectsFromLoginToConsent() throws Exception {
     // given
-    var identity = identity("subject");
+    var identity = subjectIdentity;
+    when(identity.getName()).thenReturn("subject");
     var grant = grant();
     when(registration.find(identity)).thenReturn(Optional.of(user(grant)));
     when(google.accessToken(grant)).thenThrow(new GmailReconnectionRequiredException());
@@ -78,8 +108,11 @@ class RegistrationLoginHandlerTest {
   @DisplayName("REG-012: a different Google identity cannot attach a Gmail grant")
   void rejectsDifferentCallbackAccount() throws Exception {
     // given
-    var original = identity("original");
-    var different = identity("different");
+    var original = subjectIdentity;
+    var different = otherIdentity;
+    when(registration.owner(original)).thenReturn("google|original");
+    when(registration.owner(different)).thenReturn("google|different");
+    when(different.getName()).thenReturn("different");
     var request = new MockHttpServletRequest();
     request
         .getSession()
@@ -99,7 +132,7 @@ class RegistrationLoginHandlerTest {
       "REG-011: denied Gmail consent preserves the signed-in identity without a redirect loop")
   void restoresIdentityAfterDeniedConsent() throws Exception {
     // given
-    var identity = identity("subject");
+    var identity = subjectIdentity;
     var request = new MockHttpServletRequest();
     request
         .getSession()
@@ -120,11 +153,12 @@ class RegistrationLoginHandlerTest {
   @DisplayName("REG-013: an omitted refresh token preserves the existing same-account grant")
   void preservesExistingRefreshToken() throws Exception {
     // given
-    var identity = identity("subject");
+    var identity = subjectIdentity;
+    when(identity.getName()).thenReturn("subject");
+    when(identity.getEmail()).thenReturn("user@example.com");
+    when(registration.owner(identity)).thenReturn("google|subject");
     var previous = grant();
     when(registration.find(identity)).thenReturn(Optional.of(user(previous)));
-    var authorized = mock(OAuth2AuthorizedClient.class);
-    var access = mock(OAuth2AccessToken.class);
     when(access.getScopes()).thenReturn(Set.of("https://mail.google.com/"));
     when(authorized.getAccessToken()).thenReturn(access);
     when(clients.loadAuthorizedClient(eq("gmail"), any())).thenReturn(authorized);
@@ -159,24 +193,12 @@ class RegistrationLoginHandlerTest {
         .doesNotContain("secret-provider-description", "secret-exception-message");
   }
 
-  private OidcUser identity(String subject) throws Exception {
-    var identity = mock(OidcUser.class);
-    when(identity.getIssuer()).thenReturn(URI.create("https://accounts.google.com").toURL());
-    when(identity.getSubject()).thenReturn(subject);
-    when(identity.getEmail()).thenReturn("user@example.com");
-    when(identity.getName()).thenReturn(subject);
-    when(identity.getAuthorities()).thenReturn(List.of());
-    when(registration.owner(identity)).thenReturn("google|" + subject);
-    when(registration.email(identity)).thenReturn("user@example.com");
-    return identity;
-  }
-
   private OAuth2AuthenticationToken authentication(OidcUser identity, String client) {
-    return new OAuth2AuthenticationToken(identity, identity.getAuthorities(), client);
+    return new OAuth2AuthenticationToken(identity, List.of(), client);
   }
 
   private GmailOauthCredentials grant() {
-    return new GmailOauthCredentials("user@example.com", "grant", mock(Secret.class), 0, false);
+    return new GmailOauthCredentials("user@example.com", "grant", refreshToken, 0, false);
   }
 
   private User user(GmailOauthCredentials grant) {

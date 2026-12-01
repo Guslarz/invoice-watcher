@@ -3,10 +3,9 @@ package com.guslarz.invoicewatcher.mailproducer.task;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -37,39 +36,65 @@ import java.io.IOException;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.stream.LongStream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
-@ExtendWith(OutputCaptureExtension.class)
+@ExtendWith({OutputCaptureExtension.class, MockitoExtension.class})
 class MailProducerTaskImplTest {
 
+  @Mock(answer = Answers.CALLS_REAL_METHODS)
+  private MailConnection secondConnection;
+
+  @Mock
+  private User broken;
+
+  @Mock(strictness = Mock.Strictness.LENIENT)
+  private Secret password;
+
+  @Mock
+  private MailAttachmentService attachments;
+
   private static final ZonedDateTime NOW = ZonedDateTime.parse("2026-10-22T10:00:00Z");
+
   private static final long UID_VALIDITY = 7;
 
-  private final UserDaoService userDaoService = mock(UserDaoService.class);
-  private final FolderConfigDaoService folderConfigDaoService = mock(FolderConfigDaoService.class);
-  private final MailConnectionFactory mailConnectionFactory = mock(MailConnectionFactory.class);
-  private final MailConnection mailConnection = mock(MailConnection.class, CALLS_REAL_METHODS);
-  private final EventProducer eventProducer = mock(EventProducer.class);
-  private final MailProducerTaskImpl uut =
-      new MailProducerTaskImpl(
-          userDaoService,
-          folderConfigDaoService,
-          mailConnectionFactory,
-          new MailProcessorService(
-              new MailProducerTaskProperties("all-mails"), eventProducer, emptyAttachments()));
+  @Mock
+  private UserDaoService userDaoService;
 
-  private static MailAttachmentService emptyAttachments() {
-    var service = mock(MailAttachmentService.class);
-    when(service.capture(any(), any(), any()))
+  @Mock
+  private FolderConfigDaoService folderConfigDaoService;
+
+  @Mock
+  private MailConnectionFactory mailConnectionFactory;
+
+  @Mock(answer = Answers.CALLS_REAL_METHODS)
+  private MailConnection mailConnection;
+
+  @Mock
+  private EventProducer eventProducer;
+
+  private MailProducerTaskImpl uut;
+
+  @BeforeEach
+  void setUp() {
+    lenient().when(attachments.capture(any(), any(), any()))
         .thenReturn(new AttachmentManifest(1, true, null, List.of()));
-    return service;
+    uut = new MailProducerTaskImpl(
+            userDaoService,
+            folderConfigDaoService,
+            mailConnectionFactory,
+            new MailProcessorService(
+                new MailProducerTaskProperties("all-mails"), eventProducer, attachments));
   }
 
   @Test
@@ -236,7 +261,6 @@ class MailProducerTaskImplTest {
       "MAIL-040: a mailbox that cannot be connected to is logged and the next mailbox is scanned")
   void continuesWithNextMailboxWhenConnectingFails(CapturedOutput output) {
     // given
-    MailConnection secondConnection = mock(MailConnection.class, CALLS_REAL_METHODS);
     when(userDaoService.findAll())
         .thenReturn(
             List.of(
@@ -266,7 +290,6 @@ class MailProducerTaskImplTest {
   @DisplayName("MAIL-042: a failing user is logged and the next user is scanned")
   void continuesWithNextUserWhenUserFails(CapturedOutput output) {
     // given
-    User broken = mock(User.class);
     when(broken.name()).thenReturn("broken@example.com");
     when(broken.scanConfigs())
         .thenThrow(new IllegalArgumentException("Unknown credentials type: oauth"));
@@ -291,7 +314,6 @@ class MailProducerTaskImplTest {
           + " credentials")
   void logsFolderFailureOnceWithoutCredentials(CapturedOutput output) {
     // given
-    Secret password = mock(Secret.class);
     when(password.getEncrypted()).thenReturn("encrypted-s3cret");
     when(password.getDecrypted()).thenReturn("plain-s3cret");
     when(password.toString()).thenReturn("plain-s3cret");

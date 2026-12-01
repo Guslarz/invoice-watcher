@@ -5,11 +5,10 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.withSettings;
 
 import com.guslarz.invoicewatcher.mailconnector.api.FolderMessage;
 import com.guslarz.invoicewatcher.mailconnector.api.MailConnectionException;
@@ -17,10 +16,8 @@ import com.guslarz.invoicewatcher.mailconnector.api.MailFolderMessages;
 import com.guslarz.invoicewatcher.mailconnector.api.MailMessage;
 import com.guslarz.invoicewatcher.mailconnector.api.MailQuery;
 import com.guslarz.invoicewatcher.mailconnector.api.ScanPosition;
-import jakarta.mail.BodyPart;
 import jakarta.mail.Folder;
 import jakarta.mail.Message;
-import jakarta.mail.Multipart;
 import jakarta.mail.Session;
 import jakarta.mail.Store;
 import jakarta.mail.UIDFolder;
@@ -40,13 +37,23 @@ import java.util.Properties;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+@ExtendWith(MockitoExtension.class)
 class MailConnectionImplTest {
 
   private static final String FOLDER = "INBOX";
   private static final long UID_VALIDITY = 7;
   private static final ZonedDateTime START_DATE =
       ZonedDateTime.of(2026, 10, 1, 0, 0, 0, 0, ZoneId.of("UTC"));
+
+  @Mock(extraInterfaces = UIDFolder.class)
+  private Folder folder;
+
+  @Mock
+  private Store store;
 
   @Test
   @DisplayName(
@@ -59,10 +66,7 @@ class MailConnectionImplTest {
             + "--x\r\nContent-Type: application/pdf\r\n"
             + "Content-Disposition: attachment; filename=private.pdf\r\n"
             + "Content-Transfer-Encoding: base64\r\n\r\ncGRm\r\n--x--\r\n";
-    MimeMessage message =
-        new MimeMessage(
-            Session.getInstance(new Properties()),
-            new ByteArrayInputStream(raw.getBytes(StandardCharsets.US_ASCII)));
+    MimeMessage message = mimeMessage(raw);
     Store store = storeWithMessages(new TestMessage(1, Date.from(START_DATE.toInstant()), message));
     Folder folder = store.getFolder(FOLDER);
     MailConnectionImpl uut = new MailConnectionImpl(store);
@@ -150,10 +154,9 @@ class MailConnectionImplTest {
   @Test
   @DisplayName(
       "MAIL-022: an already scanned message returned by IMAP does not have its body read again")
-  void skipsBodyOfAlreadyScannedMessage() throws Exception {
+  void skipsBodyOfAlreadyScannedMessage(@Mock Message fixture) throws Exception {
     // given
-    TestMessage old = textMessage(12, START_DATE, "old body");
-    when(old.message().getContent()).thenThrow(new IOException("Old body is unavailable"));
+    TestMessage old = new TestMessage(12, Date.from(START_DATE.toInstant()), fixture);
     MailConnectionImpl uut = new MailConnectionImpl(storeWithMessages(old));
 
     // when
@@ -222,9 +225,9 @@ class MailConnectionImplTest {
   @Test
   @DisplayName(
       "MAIL-030: a message without From and Date has no sender and the date the server received it")
-  void readsMessageWithoutFromAndDate() throws Exception {
+  void readsMessageWithoutFromAndDate(@Mock Message fixture) throws Exception {
     // given
-    TestMessage withoutHeaders = message(2, START_DATE.plusHours(1));
+    TestMessage withoutHeaders = stubMessage(fixture, 2, START_DATE.plusHours(1));
     when(withoutHeaders.message().getFrom()).thenReturn(null);
     when(withoutHeaders.message().getSentDate()).thenReturn(null);
     MailConnectionImpl uut =
@@ -245,9 +248,9 @@ class MailConnectionImplTest {
 
   @Test
   @DisplayName("MAIL-030: a message with an empty From header has no sender")
-  void readsMessageWithEmptyFrom() throws Exception {
+  void readsMessageWithEmptyFrom(@Mock Message fixture) throws Exception {
     // given
-    TestMessage withoutSender = message(1, START_DATE);
+    TestMessage withoutSender = stubMessage(fixture, 1, START_DATE);
     when(withoutSender.message().getFrom()).thenReturn(new InternetAddress[0]);
     MailConnectionImpl uut = new MailConnectionImpl(storeWithMessages(withoutSender));
 
@@ -262,9 +265,9 @@ class MailConnectionImplTest {
 
   @Test
   @DisplayName("MAIL-030: a message without sent and received date has no date")
-  void readsMessageWithoutAnyDate() throws Exception {
+  void readsMessageWithoutAnyDate(@Mock Message fixture) throws Exception {
     // given
-    TestMessage withoutDates = message(1, START_DATE);
+    TestMessage withoutDates = stubMessage(fixture, 1, START_DATE);
     when(withoutDates.message().getSentDate()).thenReturn(null);
     when(withoutDates.message().getReceivedDate()).thenReturn(null);
     MailConnectionImpl uut = new MailConnectionImpl(storeWithMessages(withoutDates));
@@ -281,9 +284,9 @@ class MailConnectionImplTest {
   @Test
   @DisplayName(
       "MAIL-023: a message the start date search selected is kept when it has no received date")
-  void keepsSearchedMessageWithoutReceivedDate() throws Exception {
+  void keepsSearchedMessageWithoutReceivedDate(@Mock Message fixture) throws Exception {
     // given
-    TestMessage withoutReceivedDate = message(2, START_DATE.plusDays(1));
+    TestMessage withoutReceivedDate = stubMessage(fixture, 2, START_DATE.plusDays(1));
     MailConnectionImpl uut =
         new MailConnectionImpl(
             storeWithMessages(message(1, START_DATE.minusDays(1)), withoutReceivedDate));
@@ -320,30 +323,12 @@ class MailConnectionImplTest {
   @DisplayName("MAIL-031: multipart alternatives prefer HTML over plain text")
   void multipartAlternativePrefersHtml() throws Exception {
     // given
-    Date received = Date.from(START_DATE.toInstant());
-    Message message = mock(Message.class);
-    when(message.getReceivedDate()).thenReturn(received);
-    when(message.getSentDate()).thenReturn(received);
-    when(message.getSubject()).thenReturn("message 1");
-    when(message.getFrom())
-        .thenReturn(new InternetAddress[] {new InternetAddress("sender@example.com")});
-    when(message.isMimeType("multipart/alternative")).thenReturn(true);
-    when(message.isMimeType("multipart/*")).thenReturn(true);
-
-    Multipart multipart = mock(Multipart.class);
-    when(multipart.getCount()).thenReturn(2);
-    BodyPart textPart = mock(BodyPart.class);
-    BodyPart htmlPart = mock(BodyPart.class);
-    when(multipart.getBodyPart(0)).thenReturn(textPart);
-    when(multipart.getBodyPart(1)).thenReturn(htmlPart);
-    when(textPart.isMimeType("text/plain")).thenReturn(true);
-    when(htmlPart.isMimeType("text/html")).thenReturn(true);
-    when(textPart.getContent()).thenReturn("plain");
-    when(htmlPart.getContent()).thenReturn("<p>html</p>");
-    when(message.getContent()).thenReturn(multipart);
-
-    MailConnectionImpl uut =
-        new MailConnectionImpl(storeWithMessages(new TestMessage(1, received, message)));
+    String raw =
+        "Content-Type: multipart/alternative; boundary=x\r\n\r\n"
+            + "--x\r\nContent-Type: text/plain\r\n\r\nplain\r\n"
+            + "--x\r\nContent-Type: text/html\r\n\r\n<p>html</p>\r\n--x--\r\n";
+    TestMessage message = new TestMessage(1, Date.from(START_DATE.toInstant()), mimeMessage(raw));
+    MailConnectionImpl uut = new MailConnectionImpl(storeWithMessages(message));
 
     // when
     MailFolderMessages result = uut.getEmailMessages(query(null, null));
@@ -394,26 +379,25 @@ class MailConnectionImplTest {
    * them. Like IMAP, a UID range {@code n:*} returns the last message when no message has a UID of
    * at least n, and a received-date search matches by day.
    */
-  private static Store storeWithMessages(TestMessage... messages) throws Exception {
+  private Store storeWithMessages(TestMessage... messages) throws Exception {
     List<TestMessage> all = List.of(messages);
-    Folder folder = mock(Folder.class, withSettings().extraInterfaces(UIDFolder.class));
     UIDFolder uidFolder = (UIDFolder) folder;
     when(uidFolder.getUIDValidity()).thenReturn(UID_VALIDITY);
-    when(uidFolder.getUID(any(Message.class)))
+    lenient().when(uidFolder.getUID(any(Message.class)))
         .thenAnswer(invocation ->
             all.stream()
                 .filter(message -> message.message() == invocation.getArgument(0))
                 .findFirst()
                 .orElseThrow()
                 .uid());
-    when(uidFolder.getMessagesByUID(anyLong(), eq(UIDFolder.LASTUID)))
+    lenient().when(uidFolder.getMessagesByUID(anyLong(), eq(UIDFolder.LASTUID)))
         .thenAnswer(invocation -> {
           long start = invocation.getArgument(0);
           List<TestMessage> range = select(all, message -> message.uid() >= start);
           return toArray(range.isEmpty() && !all.isEmpty() ? List.of(all.getLast()) : range);
         });
-    when(folder.getMessages()).thenReturn(toArray(all));
-    when(folder.search(any(ReceivedDateTerm.class)))
+    lenient().when(folder.getMessages()).thenReturn(toArray(all));
+    lenient().when(folder.search(any(ReceivedDateTerm.class)))
         .thenAnswer(invocation -> {
           ReceivedDateTerm term = invocation.getArgument(0);
           Date day =
@@ -426,7 +410,6 @@ class MailConnectionImplTest {
                       .toInstant());
           return toArray(select(all, message -> !message.receivedDate().before(day)));
         });
-    Store store = mock(Store.class);
     when(store.getFolder(FOLDER)).thenReturn(folder);
     return store;
   }
@@ -440,34 +423,45 @@ class MailConnectionImplTest {
     return messages.stream().map(TestMessage::message).toArray(Message[]::new);
   }
 
-  /** Message with the given UID, received and sent at the given date. */
-  private static TestMessage message(long uid, ZonedDateTime date) {
-    try {
-      Date received = Date.from(date.toInstant());
-      Message message = mock(Message.class);
-      when(message.getReceivedDate()).thenReturn(received);
-      when(message.getSentDate()).thenReturn(received);
-      when(message.getSubject()).thenReturn("message " + uid);
-      when(message.getFrom())
-          .thenReturn(new InternetAddress[] {new InternetAddress("sender@example.com")});
-      return new TestMessage(uid, received, message);
-    } catch (Exception e) {
-      throw new IllegalStateException(e);
-    }
+  private static MimeMessage mimeMessage(String raw) throws Exception {
+    return new MimeMessage(
+        Session.getInstance(new Properties()),
+        new ByteArrayInputStream(raw.getBytes(StandardCharsets.US_ASCII)));
+  }
+
+  private static TestMessage message(long uid, ZonedDateTime date) throws Exception {
+    return textMessage(uid, date, null);
   }
 
   private static TestMessage textMessage(long uid, ZonedDateTime date, String content)
       throws Exception {
     Date received = Date.from(date.toInstant());
-    Message message = mock(Message.class);
-    when(message.getReceivedDate()).thenReturn(received);
-    when(message.getSentDate()).thenReturn(received);
-    when(message.getSubject()).thenReturn("message " + uid);
-    when(message.getFrom())
+    MimeMessage message = new MimeMessage(Session.getInstance(new Properties())) {
+      @Override
+      public Date getReceivedDate() {
+        return Date.from(date.toInstant());
+      }
+    };
+    message.setSentDate(received);
+    message.setSubject("message " + uid);
+    message.setFrom(new InternetAddress("sender@example.com"));
+    if (content == null) {
+      message.setContent("", "application/octet-stream");
+    } else {
+      message.setText(content);
+    }
+    message.saveChanges();
+    return new TestMessage(uid, received, message);
+  }
+
+  private static TestMessage stubMessage(Message message, long uid, ZonedDateTime date)
+      throws Exception {
+    Date received = Date.from(date.toInstant());
+    lenient().when(message.getReceivedDate()).thenReturn(received);
+    lenient().when(message.getSentDate()).thenReturn(received);
+    lenient().when(message.getSubject()).thenReturn("message " + uid);
+    lenient().when(message.getFrom())
         .thenReturn(new InternetAddress[] {new InternetAddress("sender@example.com")});
-    when(message.isMimeType("text/plain")).thenReturn(true);
-    when(message.getContent()).thenReturn(content);
-    when(message.getContentType()).thenReturn("text/plain");
     return new TestMessage(uid, received, message);
   }
 
@@ -475,9 +469,10 @@ class MailConnectionImplTest {
   @DisplayName(
       "MAIL-032: a body reading failure fails the folder scan instead of returning incomplete"
           + " messages")
-  void failsFolderWhenBodyCannotBeRead() throws Exception {
+  void failsFolderWhenBodyCannotBeRead(@Mock Message fixture) throws Exception {
     // given
-    TestMessage broken = textMessage(2, START_DATE, "body");
+    TestMessage broken = stubMessage(fixture, 2, START_DATE);
+    lenient().when(fixture.isMimeType("text/plain")).thenReturn(true);
     IOException failure = new IOException("Cannot read body");
     when(broken.message().getContent()).thenThrow(failure);
     MailConnectionImpl uut =
@@ -495,10 +490,7 @@ class MailConnectionImplTest {
   void failsFolderWhenBodyCannotBeDecoded() throws Exception {
     // given
     String raw = "Content-Type: text/plain; charset=no-such-charset\r\n\r\nbody";
-    MimeMessage message =
-        new MimeMessage(
-            Session.getInstance(new Properties()),
-            new ByteArrayInputStream(raw.getBytes(StandardCharsets.US_ASCII)));
+    MimeMessage message = mimeMessage(raw);
     MailConnectionImpl uut =
         new MailConnectionImpl(
             storeWithMessages(new TestMessage(1, Date.from(START_DATE.toInstant()), message)));

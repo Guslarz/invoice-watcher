@@ -3,6 +3,9 @@ package com.guslarz.invoicewatcher.mailproducer.mock.user;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.UserDaoService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
@@ -14,15 +17,18 @@ import java.util.List;
 import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
+@ExtendWith(MockitoExtension.class)
 class MailProducerMockUserAutoConfigurationTest {
+
+  @Mock
+  private UserDaoService userDaoService;
 
   private static final String PREFIX = "invoice-watcher.mail-producer.mock.user.";
 
   private final ApplicationContextRunner uut = new ApplicationContextRunner()
       .withConfiguration(AutoConfigurations.of(MailProducerMockUserAutoConfiguration.class))
-      .withBean(UserDaoService.class, () -> mock(UserDaoService.class));
+      .withBean(UserDaoService.class, () -> userDaoService);
 
   private static List<ConfigurationPropertyName> invalidProperties(Throwable startupFailure) {
     BindValidationException exception =

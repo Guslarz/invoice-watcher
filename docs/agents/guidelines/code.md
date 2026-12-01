@@ -52,6 +52,9 @@
 ## Tests
 
 - JUnit 5 (+ `@ParameterizedTest` with `@MethodSource` for tables) and AssertJ.
+- Declare Mockito mocks with `@Mock` on fields or test parameters and register
+  `@ExtendWith(MockitoExtension.class)` on the test class. Use `@BeforeEach` to construct the
+  object under test when it needs mocks declared on fields.
 - Method names describe the behavior in third person, without a `should` or `test` prefix:
   `savesPositionOnceWhenAllEventsConfirmed`.
 - Body structured with `// given`, `// when`, `// then`; the object under test is named `uut`.

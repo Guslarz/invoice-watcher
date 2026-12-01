@@ -2,7 +2,6 @@ package com.guslarz.invoicewatcher.mailproducer.task;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.FolderConfig;
@@ -16,9 +15,13 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+@ExtendWith(MockitoExtension.class)
 class MailSourceIdentityTest {
 
   @Test
@@ -38,10 +41,9 @@ class MailSourceIdentityTest {
 
   @Test
   @DisplayName("EVENT-005: configuration recreation, progress and credential changes preserve identity")
-  void ignoresConfigurationAndCredentialState() {
+  void ignoresConfigurationAndCredentialState(@Mock Secret secret) {
     // given
     MailProcessorContext original = context("tenant", "imap.example.com", 993, "login", "INBOX");
-    Secret secret = mock(Secret.class);
     FolderConfig folder = new FolderConfig("new-folder-id", "INBOX", null, 7L, 99L);
     MailScanConfig oauth = original.scanConfig().toBuilder()
         .credentials(new GmailOauthCredentials("login", "new-grant", secret, 42, false))

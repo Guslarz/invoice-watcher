@@ -1,7 +1,6 @@
 package com.guslarz.invoicewatcher.oauth.google.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.GmailGrantDao;
 import com.guslarz.invoicewatcher.oauth.google.api.GoogleOauthClientCredentials;
@@ -15,8 +14,11 @@ import java.util.Map;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -28,9 +30,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
 
+@ExtendWith(MockitoExtension.class)
 class GoogleOauthAutoConfigurationTest {
 
+  @Mock
+  private GmailGrantDao grantDao;
+
   private final String key = Base64.getEncoder().encodeToString(new byte[32]);
+
   private final String encryptedSecret =
       new SecretFactoryAesImpl(
               new SecretAesProperties(new SecretKeySpec(new byte[32], "AES")))
@@ -41,7 +48,7 @@ class GoogleOauthAutoConfigurationTest {
           .withConfiguration(
               AutoConfigurations.of(
                   GoogleOauthAutoConfiguration.class, SecretAesAutoConfiguration.class))
-          .withBean(GmailGrantDao.class, () -> mock(GmailGrantDao.class))
+          .withBean(GmailGrantDao.class, () -> grantDao)
           .withPropertyValues("invoice-watcher.secret.aes.key=" + key);
 
   @Test

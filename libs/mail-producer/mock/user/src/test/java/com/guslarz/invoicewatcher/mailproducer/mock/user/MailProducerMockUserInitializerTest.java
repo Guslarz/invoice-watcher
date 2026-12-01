@@ -4,9 +4,13 @@ import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.FolderCo
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.User;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.UserDaoService;
 import com.guslarz.invoicewatcher.secret.api.Secret;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.DefaultApplicationArguments;
 
 import java.time.ZoneOffset;
@@ -17,17 +21,27 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+@ExtendWith(MockitoExtension.class)
 class MailProducerMockUserInitializerTest {
 
-  private final UserDaoService userDaoService = mock(UserDaoService.class);
-  private final MailProducerMockUserInitializer uut = new MailProducerMockUserInitializer(
-      new MailProducerMockUserProperties(true, "imap.example.com", 993, "jan@example.com",
-          mock(Secret.class), List.of("INBOX", "Invoices")),
-      userDaoService
-  );
+  @Mock
+  private Secret password;
+
+  @Mock
+  private UserDaoService userDaoService;
+
+  private MailProducerMockUserInitializer uut;
+
+  @BeforeEach
+  void setUp() {
+    uut = new MailProducerMockUserInitializer(
+        new MailProducerMockUserProperties(true, "imap.example.com", 993, "jan@example.com",
+            password, List.of("INBOX", "Invoices")),
+        userDaoService
+    );
+  }
 
   @Test
   @DisplayName("USER-031: resets the mock user's folders to a UTC start date ten days back and no position")

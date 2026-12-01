@@ -1,7 +1,6 @@
 package com.guslarz.invoicewatcher.eventprocessor.impl.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 import com.guslarz.invoicewatcher.dao.eventprocessing.api.service.ProcessingDao;
 import com.guslarz.invoicewatcher.dao.eventprocessing.firestore.configuration.ProcessingFirestoreAutoConfiguration;
@@ -15,10 +14,24 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+@ExtendWith(MockitoExtension.class)
 class ProcessorConfigurationTest {
+
+  @Mock
+  private ProcessingDao secondStore;
+
+  @Mock
+  private ProcessorTransport transport;
+
+  @Mock
+  private ProcessingDao store;
+
   private final ApplicationContextRunner uut =
       new ApplicationContextRunner()
           .withConfiguration(
@@ -79,7 +92,7 @@ class ProcessorConfigurationTest {
     var runner = activeCore();
     // when
     runner
-        .withBean(ProcessorTransport.class, () -> mock(ProcessorTransport.class))
+        .withBean(ProcessorTransport.class, () -> transport)
         .run(
             context -> {
               // then
@@ -88,7 +101,7 @@ class ProcessorConfigurationTest {
                   .hasStackTraceContaining(ProcessingDao.class.getName());
             });
     runner
-        .withBean(ProcessingDao.class, () -> mock(ProcessingDao.class))
+        .withBean(ProcessingDao.class, () -> store)
         .run(
             context -> {
               // then
@@ -104,9 +117,9 @@ class ProcessorConfigurationTest {
     // given
     var runner =
         activeCore()
-            .withBean(ProcessorTransport.class, () -> mock(ProcessorTransport.class))
-            .withBean("firstStore", ProcessingDao.class, () -> mock(ProcessingDao.class))
-            .withBean("secondStore", ProcessingDao.class, () -> mock(ProcessingDao.class));
+            .withBean(ProcessorTransport.class, () -> transport)
+            .withBean("firstStore", ProcessingDao.class, () -> store)
+            .withBean("secondStore", ProcessingDao.class, () -> secondStore);
     // when
     runner.run(
         context -> {
@@ -124,8 +137,8 @@ class ProcessorConfigurationTest {
     // given
     var runner =
         activeCore()
-            .withBean(ProcessingDao.class, () -> mock(ProcessingDao.class))
-            .withBean(ProcessorTransport.class, () -> mock(ProcessorTransport.class));
+            .withBean(ProcessingDao.class, () -> store)
+            .withBean(ProcessorTransport.class, () -> transport);
     // when
     runner.run(
         context -> {

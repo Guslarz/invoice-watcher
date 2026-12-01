@@ -3,7 +3,6 @@ package com.guslarz.invoicewatcher.eventproducer.kafka;
 import com.guslarz.invoicewatcher.testing.testcontainers.SharedTestcontainers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.mockito.Mockito.mock;
 
 import java.util.List;
 import java.util.Map;
@@ -16,22 +15,26 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.config.ConfigResource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 
 @Testcontainers
+@ExtendWith(MockitoExtension.class)
 class KafkaTopicPolicyTest {
+
   @Container private static KafkaContainer kafka = SharedTestcontainers.kafka();
 
   @Test
   @DisplayName("EVENT-014: effective seven-day ingestion retention is checked before publishing")
-  void rejectsExistingTopicPolicyDrift() throws Exception {
+  void rejectsExistingTopicPolicyDrift(@Mock KafkaTemplate<String, Object> template)
+      throws Exception {
     // given
     String topic = "mail-" + UUID.randomUUID();
-    @SuppressWarnings("unchecked")
-    KafkaTemplate<String, Object> template = mock(KafkaTemplate.class);
     var uut =
         new KafkaEventProducer(
             template, new KafkaEventProducerProperties(kafka.getBootstrapServers()));

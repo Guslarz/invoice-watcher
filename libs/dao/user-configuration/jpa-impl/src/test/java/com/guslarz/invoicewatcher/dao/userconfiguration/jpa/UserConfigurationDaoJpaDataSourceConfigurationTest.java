@@ -1,7 +1,6 @@
 package com.guslarz.invoicewatcher.dao.userconfiguration.jpa;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.google.api.gax.core.CredentialsProvider;
@@ -14,6 +13,9 @@ import java.util.Objects;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
@@ -21,11 +23,19 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.validation.FieldError;
 
+@ExtendWith(MockitoExtension.class)
 class UserConfigurationDaoJpaDataSourceConfigurationTest {
+
+  @Mock
+  private ComputeEngineCredentials credentials;
+
+  @Mock
+  private GoogleCredentials googleCredentials;
 
   private static final String BASIC =
       "invoice-watcher.user-configuration.dao.jpa.data-source.basic.";
   private static final String GCP = "invoice-watcher.user-configuration.dao.jpa.data-source.gcp.";
+
   private static final String JPA = "invoice-watcher.user-configuration.dao.jpa.";
 
   private final ApplicationContextRunner uut =
@@ -47,8 +57,7 @@ class UserConfigurationDaoJpaDataSourceConfigurationTest {
         .toList();
   }
 
-  private static CredentialsProvider serviceAccount(String email) {
-    ComputeEngineCredentials credentials = mock(ComputeEngineCredentials.class);
+  private CredentialsProvider serviceAccount(String email) {
     when(credentials.getAccount()).thenReturn(email);
     return () -> credentials;
   }
@@ -157,7 +166,7 @@ class UserConfigurationDaoJpaDataSourceConfigurationTest {
           + " account")
   void failsWhenCredentialsAreNotServiceAccount() {
     // given
-    CredentialsProvider userCredentials = () -> mock(GoogleCredentials.class);
+    CredentialsProvider userCredentials = () -> googleCredentials;
     ApplicationContextRunner runner =
         uut.withBean(
                 "userConfigurationJpaCredentials", CredentialsProvider.class, () -> userCredentials)

@@ -3,7 +3,6 @@ package com.guslarz.invoicewatcher.mailconnector.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.guslarz.invoicewatcher.mailconnector.api.MailConnectionException;
@@ -28,6 +27,9 @@ import javax.net.ssl.SSLServerSocket;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Connects to local servers that complete the TLS handshake and then never answer. Their
@@ -42,18 +44,24 @@ import org.junit.jupiter.api.Test;
  *     -storepass changeit -noprompt
  * </pre>
  */
+@ExtendWith(MockitoExtension.class)
 class MailConnectionFactoryImplTest {
+
+  @Mock
+  private Secret password;
 
   // A non-empty array is mutable, so this is not a Google-style constant.
   @SuppressWarnings("checkstyle:ConstantName")
   private static final char[] keystorePassword = "changeit".toCharArray();
 
   private static final Duration TIMEOUT = Duration.ofSeconds(1);
+
   private static final Duration TEST_LIMIT = Duration.ofSeconds(10);
 
   private final MailConnectionFactoryImpl uut =
       new MailConnectionFactoryImpl(new MailConnectorImapProperties(TIMEOUT, TIMEOUT), null);
   private final List<Socket> acceptedSockets = new ArrayList<>();
+
   private ServerSocket server;
 
   @AfterEach
@@ -112,7 +120,6 @@ class MailConnectionFactoryImplTest {
   }
 
   private void connect() {
-    Secret password = mock(Secret.class);
     when(password.getDecrypted()).thenReturn("password");
     uut.createConnection(
         MailConnectionProperties.builder()

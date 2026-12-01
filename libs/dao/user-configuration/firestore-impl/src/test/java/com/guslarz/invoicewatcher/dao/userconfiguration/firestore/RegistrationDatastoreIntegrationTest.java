@@ -3,7 +3,6 @@ package com.guslarz.invoicewatcher.dao.userconfiguration.firestore;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.google.cloud.datastore.Datastore;
@@ -25,6 +24,9 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.testcontainers.gcloud.DatastoreEmulatorContainer;
@@ -32,17 +34,19 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
+@ExtendWith(MockitoExtension.class)
 class RegistrationDatastoreIntegrationTest {
+
   @Container private static DatastoreEmulatorContainer emulator = SharedTestcontainers.datastore();
 
   @Test
   @DisplayName(
       "REG-002 REG-006 REG-007 REG-015 USER-004: Datastore registration and scanning share atomic"
           + " state")
-  void preservesPositionsAndRejectsStaleWrites() {
+  void preservesPositionsAndRejectsStaleWrites(@Mock SecretFactory factory) {
     // given
-    var factory = mock(SecretFactory.class);
-    when(factory.fromEncrypted(anyString())).thenAnswer(call -> secret(call.getArgument(0)));
+    when(factory.fromEncrypted(anyString()))
+        .thenAnswer(call -> new EncryptedSecret(call.getArgument(0)));
     var uut =
         new ApplicationContextRunner()
             .withConfiguration(
@@ -65,7 +69,8 @@ class RegistrationDatastoreIntegrationTest {
       String email = UUID.randomUUID() + "@example.com";
       String owner = "google|" + UUID.randomUUID();
       var credentials =
-          new GmailOauthCredentials(email, "grant", secret("encrypted-refresh"), 0, false);
+          new GmailOauthCredentials(
+              email, "grant", new EncryptedSecret("encrypted-refresh"), 0, false);
       var source =
           User.builder()
               .name(email)
@@ -104,9 +109,15 @@ class RegistrationDatastoreIntegrationTest {
     });
   }
 
-  private static Secret secret(String encrypted) {
-    var value = mock(Secret.class);
-    when(value.getEncrypted()).thenReturn(encrypted);
-    return value;
+  private record EncryptedSecret(String encrypted) implements Secret {
+    @Override
+    public String getEncrypted() {
+      return encrypted;
+    }
+
+    @Override
+    public String getDecrypted() {
+      throw new AssertionError("Unexpected decryption");
+    }
   }
 }
