@@ -27,6 +27,8 @@ IMAGE_TAG = re.compile(r"[\w][\w.-]{0,127}", re.ASCII)
 IMAGE_DIGEST = re.compile(r"[a-zA-Z][a-zA-Z0-9+._-]*:[0-9a-fA-F]{32,}")
 HEX_SHA = re.compile(r"[0-9a-f]{40}")
 YAML_SUFFIXES = {".yaml", ".yml"}
+LOCAL_TOOL_MANIFEST = "config/local-tool-dependencies.json"
+PINNED_GITHUB_PACKAGE = re.compile(r"pkg:github/[a-z0-9_.-]+/[a-z0-9_.-]+@[0-9a-f]{40}")
 
 
 def docker_bases(dockerfile, overrides):
@@ -141,6 +143,12 @@ def source_dependencies(paths, repository):
         is_dockerfile = (path.name == "Dockerfile" or path.name.startswith("Dockerfile.")
                          or path.suffix == ".Dockerfile")
         try:
+            if source == LOCAL_TOOL_MANIFEST:
+                for purl in json.loads(path.read_text()):
+                    if not PINNED_GITHUB_PACKAGE.fullmatch(purl):
+                        raise ValueError(f"Expected a GitHub package pinned to a commit: {purl}")
+                    yield source, purl, "direct", "development"
+                continue
             if is_dockerfile:
                 args = browser_args if source == "frontend/playwright.Dockerfile" else {}
                 images = docker_bases(path.read_text(), args)

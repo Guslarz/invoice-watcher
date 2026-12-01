@@ -10,6 +10,7 @@ on:
       - '.github/workflows/docs.yml'
       - '.github/actions/**'
       - '.run/files/**'
+      - 'config/local-tool-dependencies.json'
       - 'deployments/k8s-apps/**'
       - '**/Dockerfile'
       - '**/Dockerfile.*'

@@ -1,6 +1,8 @@
 {
   ".agents/skills/iw-backlog/SKILL.md": "47ccbbebc6450a8008a0efb57c2ba9c4dcaae103b97c56a9d0ced6b00f05e337",
   ".agents/skills/iw-backlog/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+  ".agents/skills/iw-diff-review/SKILL.md": "5e3df0ae1d59e13b261e62971f5c36693eaab423b3c319eb2e586c434b1be0c5",
+  ".agents/skills/iw-diff-review/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
   ".agents/skills/iw-dispatch/SKILL.md": "9e8332f013678217b2b4e5f8b4de7e73a5acee5ae32a4c074ee45e777fcb6fc7",
   ".agents/skills/iw-dispatch/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
   ".agents/skills/iw-implement/SKILL.md": "b5195214060a2b213da56ab7e6f363d67d3dd3fc5b4bfc0759d0ca4dda73854a",
