@@ -56,7 +56,7 @@ public class KafkaEventProducer implements EventProducer {
   public <T> void send(String topic, Event<T> event) {
     try {
       kafkaTemplate
-          .send(new ProducerRecord<>(topic, null, event.key(), event.value()))
+          .send(new ProducerRecord<>(topic, event.key(), event.value()))
           .get(15, TimeUnit.SECONDS);
     } catch (TimeoutException exception) {
       throw new EventDeliveryException("Event delivery unconfirmed", null);
