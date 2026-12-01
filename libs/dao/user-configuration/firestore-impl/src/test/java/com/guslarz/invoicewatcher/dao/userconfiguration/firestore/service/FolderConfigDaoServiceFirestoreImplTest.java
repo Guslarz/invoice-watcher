@@ -3,7 +3,6 @@ package com.guslarz.invoicewatcher.dao.userconfiguration.firestore.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -14,14 +13,28 @@ import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.FolderCo
 import com.guslarz.invoicewatcher.dao.userconfiguration.firestore.document.FolderConfigDocument;
 import com.guslarz.invoicewatcher.mailconnector.api.ScanPosition;
 import java.util.function.Function;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+@ExtendWith(MockitoExtension.class)
 class FolderConfigDaoServiceFirestoreImplTest {
-  private final DatastoreTemplate template = mock(DatastoreTemplate.class);
-  private final DatastoreOperations transaction = mock(DatastoreOperations.class);
-  private final FolderConfigDaoServiceFirestoreImpl uut =
-      new FolderConfigDaoServiceFirestoreImpl(template);
+
+  @Mock
+  private DatastoreTemplate template;
+
+  @Mock
+  private DatastoreOperations transaction;
+
+  private FolderConfigDaoServiceFirestoreImpl uut;
+
+  @BeforeEach
+  void setUp() {
+    uut = new FolderConfigDaoServiceFirestoreImpl(template);
+  }
 
   @Test
   @DisplayName("REG-006: reads and writes the folder within one transaction")

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -22,16 +21,33 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+@ExtendWith(MockitoExtension.class)
 class GcsAttachmentStorageTest {
-  private final Storage client = mock(Storage.class);
-  private final GcsAttachmentStorage uut =
-      spy(
-          new GcsAttachmentStorage(
-              client,
-              new AttachmentGcsProperties("private-test", "attachments", Duration.ofSeconds(15))));
+
+  @Mock
+  private Blob existing;
+
+  @Mock
+  private Bucket bucket;
+
+  @Mock
+  private Storage client;
+
+  private GcsAttachmentStorage uut;
+
+  @BeforeEach
+  void setUp() {
+    var properties = new AttachmentGcsProperties(
+        "private-test", "attachments", Duration.ofSeconds(15));
+    uut = spy(new GcsAttachmentStorage(client, properties));
+  }
 
   @Test
   @DisplayName(
@@ -44,7 +60,6 @@ class GcsAttachmentStorageTest {
     Instant expiry = captured.plus(Duration.ofDays(9));
     when(client.create(any(BlobInfo.class), eq(bytes), any(Storage.BlobTargetOption.class)))
         .thenThrow(new StorageException(412, "private-name"));
-    Blob existing = mock(Blob.class);
     when(existing.getSize()).thenReturn(2L);
     when(existing.getGeneration()).thenReturn(42L);
     when(existing.getMetadata())
@@ -59,7 +74,6 @@ class GcsAttachmentStorageTest {
                 "availableUntil",
                 expiry.toString()));
     when(client.get(BlobId.of("private-test", key))).thenReturn(existing);
-    var bucket = mock(Bucket.class);
     when(client.get("private-test")).thenReturn(bucket);
     when(bucket.getIamConfiguration())
         .thenReturn(

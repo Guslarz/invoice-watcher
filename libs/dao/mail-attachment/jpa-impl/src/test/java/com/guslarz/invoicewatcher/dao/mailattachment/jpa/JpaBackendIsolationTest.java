@@ -1,7 +1,6 @@
 package com.guslarz.invoicewatcher.dao.mailattachment.jpa;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 import com.guslarz.invoicewatcher.attachmentstorage.api.service.AttachmentStorage;
 import com.guslarz.invoicewatcher.dao.eventprocessing.api.service.ProcessingDao;
@@ -16,13 +15,20 @@ import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
+@ExtendWith(MockitoExtension.class)
 class JpaBackendIsolationTest {
+
+  @Mock
+  private SecretFactory secrets;
   @TempDir Path temporary;
   private final ApplicationContextRunner uut =
       new ApplicationContextRunner().withUserConfiguration(TestApplication.class);
@@ -68,7 +74,7 @@ class JpaBackendIsolationTest {
     properties.add(
         "invoice-watcher.attachment-storage.filesystem.directory=" + temporary.resolve("objects"));
     // when
-    uut.withBean(SecretFactory.class, () -> mock(SecretFactory.class))
+    uut.withBean(SecretFactory.class, () -> secrets)
         .withPropertyValues(properties.toArray(String[]::new))
         .run(context -> {
           // then

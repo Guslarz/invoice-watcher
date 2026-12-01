@@ -3,7 +3,6 @@ package com.guslarz.invoicewatcher.eventproducer.kafka;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -13,26 +12,38 @@ import com.guslarz.invoicewatcher.eventproducer.api.EventEnvelope;
 import java.util.concurrent.CompletableFuture;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.errors.TimeoutException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 
+@ExtendWith(MockitoExtension.class)
 class KafkaEventProducerTest {
 
-  @SuppressWarnings("unchecked")
-  private final KafkaTemplate<String, Object> kafkaTemplate = mock(KafkaTemplate.class);
+  @Mock
+  private SendResult<String, Object> sendResult;
 
-  private final KafkaEventProducer uut =
-      new KafkaEventProducer(kafkaTemplate, new KafkaEventProducerProperties("unused:9092"));
+  @Mock
+  private KafkaTemplate<String, Object> kafkaTemplate;
+
+  private KafkaEventProducer uut;
+
+  @BeforeEach
+  void setUp() {
+    uut = new KafkaEventProducer(kafkaTemplate, new KafkaEventProducerProperties("unused:9092"));
+  }
 
   @Test
   @DisplayName("EVENT-011: returns once the broker confirms the event")
   void returnsWhenConfirmed() {
     // given
     when(kafkaTemplate.send(any(ProducerRecord.class)))
-        .thenReturn(CompletableFuture.completedFuture(mock(SendResult.class)));
+        .thenReturn(CompletableFuture.completedFuture(sendResult));
 
     // when
     Throwable thrown = catchThrowable(() -> uut.send("all-mails", event()));
@@ -63,7 +74,7 @@ class KafkaEventProducerTest {
     // given
     Event<String> event = event();
     when(kafkaTemplate.send(any(ProducerRecord.class)))
-        .thenReturn(CompletableFuture.completedFuture(mock(SendResult.class)));
+        .thenReturn(CompletableFuture.completedFuture(sendResult));
 
     // when
     uut.send("all-mails", event);

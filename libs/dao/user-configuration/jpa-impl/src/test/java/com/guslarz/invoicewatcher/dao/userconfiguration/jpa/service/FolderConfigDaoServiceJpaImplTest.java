@@ -1,6 +1,5 @@
 package com.guslarz.invoicewatcher.dao.userconfiguration.jpa.service;
 
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -8,12 +7,25 @@ import static org.mockito.Mockito.when;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.FolderConfig;
 import com.guslarz.invoicewatcher.dao.userconfiguration.jpa.repository.FolderConfigRepository;
 import com.guslarz.invoicewatcher.mailconnector.api.ScanPosition;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+@ExtendWith(MockitoExtension.class)
 class FolderConfigDaoServiceJpaImplTest {
-  private final FolderConfigRepository repository = mock(FolderConfigRepository.class);
-  private final FolderConfigDaoServiceJpaImpl uut = new FolderConfigDaoServiceJpaImpl(repository);
+
+  @Mock
+  private FolderConfigRepository repository;
+
+  private FolderConfigDaoServiceJpaImpl uut;
+
+  @BeforeEach
+  void setUp() {
+    uut = new FolderConfigDaoServiceJpaImpl(repository);
+  }
 
   @Test
   @DisplayName("REG-006: advances only an existing position without saving a stale entity")

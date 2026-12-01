@@ -4,14 +4,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
-import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.core.NestedExceptionUtils;
 import org.springframework.validation.FieldError;
 
 import java.time.Duration;
-import java.util.List;
-import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,16 +15,6 @@ class MailProducerSchedulerPropertiesTest {
 
   private final ApplicationContextRunner uut = new ApplicationContextRunner()
       .withUserConfiguration(PropertiesConfiguration.class);
-
-  private static List<ConfigurationPropertyName> invalidProperties(Throwable startupFailure) {
-    BindValidationException exception =
-        (BindValidationException) NestedExceptionUtils.getRootCause(startupFailure);
-    String prefix = Objects.requireNonNull(exception).getValidationErrors().getName().toString();
-    return exception.getValidationErrors().getAllErrors().stream()
-        .map(error -> ConfigurationPropertyName.adapt(
-            prefix + "." + ((FieldError) error).getField(), '.'))
-        .toList();
-  }
 
   @Test
   @DisplayName("MAIL-001: fails to start with a rate below one second")
@@ -42,8 +28,15 @@ class MailProducerSchedulerPropertiesTest {
 
       // then
       assertThat(context).hasFailed();
-      assertThat(invalidProperties(context.getStartupFailure())).containsExactly(
-          ConfigurationPropertyName.of("invoice-watcher.mail-producer.scheduler.rate"));
+      assertThat(context.getStartupFailure()).rootCause()
+          .isInstanceOfSatisfying(BindValidationException.class, failure -> {
+            var errors = failure.getValidationErrors();
+            assertThat(errors.getName().toString())
+                .isEqualTo("invoice-watcher.mail-producer.scheduler");
+            assertThat(errors.getAllErrors()).singleElement()
+                .isInstanceOfSatisfying(FieldError.class, error ->
+                    assertThat(error.getField()).isEqualTo("rate"));
+          });
     });
   }
 

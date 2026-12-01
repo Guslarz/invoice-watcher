@@ -2,8 +2,7 @@ package com.guslarz.invoicewatcher.dao.userconfiguration.jpa;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.FolderConfig;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.MailScanConfig;
@@ -26,20 +25,28 @@ import javax.sql.DataSource;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+@ExtendWith(MockitoExtension.class)
 class UserConfigurationDaoJpaAutoConfigurationTest {
 
+  @Mock
+  private SecretFactory factory;
+
   private static final String DAO = "invoice-watcher.user-configuration.dao.";
+
   private static final String JPA = DAO + "jpa.";
 
   private final ApplicationContextRunner uut =
       new ApplicationContextRunner()
           .withConfiguration(AutoConfigurations.of(UserConfigurationDaoJpaAutoConfiguration.class))
           .withBean(
-              SecretFactory.class, UserConfigurationDaoJpaAutoConfigurationTest::secretFactory)
+              SecretFactory.class, this::secretFactory)
           .withPropertyValues(
               DAO + "mode=jpa",
               JPA + "ddl-auto=create",
@@ -47,17 +54,22 @@ class UserConfigurationDaoJpaAutoConfigurationTest {
               JPA + "data-source.basic.url=jdbc:h2:mem:" + UUID.randomUUID(),
               JPA + "data-source.basic.driver=org.h2.Driver");
 
-  private static SecretFactory secretFactory() {
-    SecretFactory factory = mock(SecretFactory.class);
-    when(factory.fromEncrypted(anyString()))
-        .thenAnswer(invocation -> secret(invocation.getArgument(0)));
+  private SecretFactory secretFactory() {
+    lenient().when(factory.fromEncrypted(anyString()))
+        .thenAnswer(invocation -> new EncryptedSecret(invocation.getArgument(0)));
     return factory;
   }
 
-  private static Secret secret(String encrypted) {
-    Secret secret = mock(Secret.class);
-    when(secret.getEncrypted()).thenReturn(encrypted);
-    return secret;
+  private record EncryptedSecret(String encrypted) implements Secret {
+    @Override
+    public String getEncrypted() {
+      return encrypted;
+    }
+
+    @Override
+    public String getDecrypted() {
+      throw new AssertionError("Unexpected decryption");
+    }
   }
 
   private static User mockUser(String host, String password, List<String> folders) {
@@ -71,7 +83,7 @@ class UserConfigurationDaoJpaAutoConfigurationTest {
                     .credentials(
                         BasicAuthMailCredentials.builder()
                             .username("jan@example.com")
-                            .password(secret(password))
+                            .password(new EncryptedSecret(password))
                             .build())
                     .folders(
                         folders.stream()
@@ -219,7 +231,7 @@ class UserConfigurationDaoJpaAutoConfigurationTest {
           var grants = context.getBean(GmailGrantDao.class);
           var credentials =
               new GmailOauthCredentials(
-                  "jan@example.com", "grant", secret("encrypted-refresh"), 0, false);
+                  "jan@example.com", "grant", new EncryptedSecret("encrypted-refresh"), 0, false);
           var source =
               mockUser("imap.gmail.com", "secret", List.of("INBOX")).toBuilder()
                   .ownerSubject("google|subject")
