@@ -36,6 +36,13 @@ restart.
   metadata; the registration backend writes user-owned configuration through the registration
   capability.
 
+- **USER-005** A user can have one optional accountant e-mail address in shared user configuration.
+  The accountant-mail processor looks up that address by the exact mail event key in the
+  environment's user-configuration database. Both supported storage modes expose it. Existing
+  users without the field have no accountant configured. Mailbox and folder updates preserve
+  the address. A committed address change applies to subsequent processing of new mail
+  occurrences.
+
 ### Storage
 
 - **USER-010** User configuration storage is selected for both registration and the
@@ -113,6 +120,12 @@ restart.
 - **USER-010** Given either shared persistence implementation and both applications configured
   for one database, when registration commits a change, then the producer's next query sees it
   without an event consumer or sync job; both applications reject missing/invalid storage mode.
+
+- **USER-005** Given a configured user and a legacy user without the field in each storage mode,
+  when the processor looks up each user by exact key, then it receives only the configured
+  user's accountant address, without mailbox credentials or folder data. Given a mailbox or
+  folder update, then the address survives. Given an address change, then the next new mail
+  occurrence uses the changed address without a restart.
 
 ## Configuration
 

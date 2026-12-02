@@ -83,9 +83,9 @@ public class UserConfigurationDaoJpaAutoConfiguration {
   }
 
   @UtilityClass
-  class Beans {
+  public class Beans {
     static final String DATA_SOURCE = "mailProducerDaoJpaDataSource";
     static final String ENTITY_MANAGER_FACTORY = "mailProducerDaoJpaEntityManagerFactory";
-    static final String TRANSACTION_MANAGER = "mailProducerDaoJpaTransactionManager";
+    public static final String TRANSACTION_MANAGER = "mailProducerDaoJpaTransactionManager";
   }
 }

@@ -8,9 +8,20 @@ is how the deployed environments configure the applications.
 Suggested values are merged from implementation metadata. They support configuration
 assistance; active capabilities validate that a selected implementation is available.
 
+## `invoice-watcher.accountant-mail-processor` { #invoice-watcher-accountant-mail-processor }
+
+Modules: `:apps:accountant-mail-processor-app`, `:libs:accountant-mail-processor-impl`.
+
+| Property | Type | Default | Suggested values | Description |
+|---|---|---|---|---|
+| `invoice-watcher.accountant-mail-processor.input-topic`<br>`INVOICE_WATCHER_ACCOUNTANT_MAIL_PROCESSOR_INPUT_TOPIC` | `String` |  |  | Required. Topic containing ingested mail events. |
+| `invoice-watcher.accountant-mail-processor.quarantine-topic`<br>`INVOICE_WATCHER_ACCOUNTANT_MAIL_PROCESSOR_QUARANTINE_TOPIC` | `String` |  |  | Required. Topic for processing failures requiring operational recovery. |
+| `invoice-watcher.accountant-mail-processor.replay-topic`<br>`INVOICE_WATCHER_ACCOUNTANT_MAIL_PROCESSOR_REPLAY_TOPIC` | `String` |  |  | Required. Topic for isolated authorized replay deliveries. |
+| `invoice-watcher.accountant-mail-processor.result-topic`<br>`INVOICE_WATCHER_ACCOUNTANT_MAIL_PROCESSOR_RESULT_TOPIC` | `String` |  |  | Required. Topic for recognized obligations and review results. |
+
 ## `invoice-watcher.attachment-storage` { #invoice-watcher-attachment-storage }
 
-Modules: `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:attachment-storage-api`.
+Modules: `:apps:accountant-mail-processor-app`, `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:attachment-storage-api`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
@@ -44,10 +55,20 @@ Modules: `:libs:attachment-storage-gcs-impl`.
 
 ## `invoice-watcher.event-processing.dao` { #invoice-watcher-event-processing-dao }
 
-Modules: `:libs:dao-event-processing-api`.
+Modules: `:apps:accountant-mail-processor-app`, `:libs:dao-event-processing-api`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
+| `invoice-watcher.event-processing.dao.firestore.database-id`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_FIRESTORE_DATABASE_ID` | `String` | `(default)` |  | Optional. Datastore database identifier. |
+| `invoice-watcher.event-processing.dao.firestore.host`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_FIRESTORE_HOST` | `String` |  |  | Optional. Explicit local Datastore emulator endpoint; omitting uses Google credentials. |
+| `invoice-watcher.event-processing.dao.firestore.namespace`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_FIRESTORE_NAMESPACE` | `String` | `event-processing` |  | Optional. Namespace isolating processing state from user configuration. |
+| `invoice-watcher.event-processing.dao.firestore.project-id`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_FIRESTORE_PROJECT_ID` | `String` |  |  | Required. Google Cloud project, or synthetic emulator project. |
+| `invoice-watcher.event-processing.dao.jpa.data-source.basic.driver`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_JPA_DATA_SOURCE_BASIC_DRIVER` | `String` |  |  | Required in jpa mode. JDBC driver class. |
+| `invoice-watcher.event-processing.dao.jpa.data-source.basic.password`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_JPA_DATA_SOURCE_BASIC_PASSWORD` | `String` |  |  | Optional in jpa mode. Encrypted JDBC password; omit for local H2 defaults. |
+| `invoice-watcher.event-processing.dao.jpa.data-source.basic.url`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_JPA_DATA_SOURCE_BASIC_URL` | `String` |  |  | Required in jpa mode. JDBC URL; use persistent H2 for restart recovery. |
+| `invoice-watcher.event-processing.dao.jpa.data-source.basic.username`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_JPA_DATA_SOURCE_BASIC_USERNAME` | `String` |  |  | Optional in jpa mode. JDBC user name. |
+| `invoice-watcher.event-processing.dao.jpa.ddl-auto`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_JPA_DDL_AUTO` | `String` |  |  | Required in jpa mode. Explicit Hibernate schema policy; update is for local development. |
+| `invoice-watcher.event-processing.dao.jpa.dialect`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_JPA_DIALECT` | `String` |  |  | Required in jpa mode. Explicit Hibernate dialect; H2 is validated locally. |
 | `invoice-watcher.event-processing.dao.mode`<br>`INVOICE_WATCHER_EVENT_PROCESSING_DAO_MODE` | `String` |  | `firestore` / `jpa` | Required. Implementation selector for an active capability; available implementations contribute values. |
 
 ## `invoice-watcher.event-processing.dao.firestore` { #invoice-watcher-event-processing-dao-firestore }
@@ -76,11 +97,20 @@ Modules: `:libs:dao-event-processing-jpa-impl`.
 
 ## `invoice-watcher.event-processor` { #invoice-watcher-event-processor }
 
-Modules: `:libs:event-processor-api`.
+Modules: `:apps:accountant-mail-processor-app`, `:libs:event-processor-api`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
 | `invoice-watcher.event-processor.handler-timeout`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_HANDLER_TIMEOUT` | `Duration` | `30s` |  | Optional. Maximum handler execution time. |
+| `invoice-watcher.event-processor.kafka.bootstrap-servers`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_KAFKA_BOOTSTRAP_SERVERS` | `String` |  |  | Required. Broker endpoints for processor consumers and publication. |
+| `invoice-watcher.event-processor.kafka.concurrency`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_KAFKA_CONCURRENCY` | `Integer` | `1` |  | Optional. Consumer threads per stage; retries pause the affected thread's assignments. |
+| `invoice-watcher.event-processor.kafka.group-prefix`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_KAFKA_GROUP_PREFIX` | `String` | `invoice-processor-` |  | Optional. Prefix for independent stage consumer groups. |
+| `invoice-watcher.event-processor.kafka.input-retention-ms`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_KAFKA_INPUT_RETENTION_MS` | `Long` | `604800000` |  | Optional. Required input-topic time retention in milliseconds. |
+| `invoice-watcher.event-processor.kafka.max-publication-bytes`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_KAFKA_MAX_PUBLICATION_BYTES` | `Integer` | `4194304` |  | Optional. Upper bound including Kafka record overhead for publication. |
+| `invoice-watcher.event-processor.kafka.offset-reset`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_KAFKA_OFFSET_RESET` | `String` |  |  | Required. Explicit new-group behavior: earliest, latest or none. |
+| `invoice-watcher.event-processor.kafka.quarantine-retention-ms`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_KAFKA_QUARANTINE_RETENTION_MS` | `Long` | `604800000` |  | Optional. Required time-based quarantine recovery window in milliseconds. |
+| `invoice-watcher.event-processor.kafka.replay-retention-ms`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_KAFKA_REPLAY_RETENTION_MS` | `Long` | `604800000` |  | Optional. Required replay-topic time retention in milliseconds. |
+| `invoice-watcher.event-processor.kafka.result-retention-ms`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_KAFKA_RESULT_RETENTION_MS` | `Long` | `604800000` |  | Optional. Required result-topic time retention in milliseconds. |
 | `invoice-watcher.event-processor.lease`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_LEASE` | `Duration` | `120s` |  | Optional. Exclusive claim lifetime, longer than the handler timeout. |
 | `invoice-watcher.event-processor.max-attempts`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_MAX_ATTEMPTS` | `Integer` | `4` |  | Optional. Total admitted handler attempts, including the initial attempt. |
 | `invoice-watcher.event-processor.max-result-bytes`<br>`INVOICE_WATCHER_EVENT_PROCESSOR_MAX_RESULT_BYTES` | `Integer` | `524288` |  | Optional. Total serialized result bytes allowed per processing outcome. |
@@ -109,7 +139,7 @@ Modules: `:libs:event-processor-kafka-impl`.
 
 ## `invoice-watcher.event-producer` { #invoice-watcher-event-producer }
 
-Modules: `:apps:mail-producer-app`, `:libs:event-producer-api`.
+Modules: `:apps:accountant-mail-processor-app`, `:apps:mail-producer-app`, `:libs:event-producer-api`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
@@ -126,7 +156,7 @@ Modules: `:libs:event-producer-kafka-impl`.
 
 ## `invoice-watcher.mail-attachment` { #invoice-watcher-mail-attachment }
 
-Modules: `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:mail-attachment-api`.
+Modules: `:apps:accountant-mail-processor-app`, `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:mail-attachment-api`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
@@ -234,7 +264,7 @@ Modules: `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:lib
 
 ## `invoice-watcher.secret.aes` { #invoice-watcher-secret-aes }
 
-Modules: `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:secret-aes`.
+Modules: `:apps:accountant-mail-processor-app`, `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:secret-aes`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
@@ -242,7 +272,7 @@ Modules: `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:lib
 
 ## `invoice-watcher.user-configuration.dao` { #invoice-watcher-user-configuration-dao }
 
-Modules: `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:dao-user-configuration-api`.
+Modules: `:apps:accountant-mail-processor-app`, `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:libs:dao-user-configuration-api`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|

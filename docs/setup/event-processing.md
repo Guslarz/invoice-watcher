@@ -1,8 +1,107 @@
 # Prepare event processors and recovery
 
-The shared processor runtime is a library foundation. No recognition consumer, standalone helper
-application or replay endpoint is shipped. The integration test suite composes a synthetic stage
-with Kafka and both Datastore and H2 persistence and exercises recovery through the public service API.
+The accountant-mail application consumes monthly HTML statements and publishes the reported
+obligations to Kafka. It can run locally alongside the mail producer.
+
+## Run the accountant-mail processor locally
+
+To exercise the flow with synthetic mail and a temporary Kafka broker and database, run:
+
+```shell
+./gradlew :apps:accountant-mail-processor-app:test
+```
+
+The test decodes a quoted-printable e-mail, publishes a versioned mail event, and reads back
+three obligations. It then restarts the processor and sends the same event again to check
+duplicate suppression.
+
+For a persistent local setup with the normal producer:
+
+1. Start Kafka and prepare `all-mails` as described in [local development](local.md#run-the-mail-producer).
+   Start the [shared H2 database](local.md#run-registration-and-the-producer-together) and initialize
+   its schema if it is empty. Configure the normal mail producer and processor to use this database
+   for user configuration.
+2. Connect an H2 SQL client to `jdbc:h2:tcp://localhost:9093/./invoice-watcher` with user `sa`
+   and an empty password. For an existing disposable H2 database, add the nullable field before
+   starting applications that validate the schema:
+
+    ```sql
+    ALTER TABLE user_entity ADD COLUMN IF NOT EXISTS accountant_address VARCHAR(255);
+    ```
+
+    Start the mail producer with a test mailbox. Keep the mock user enabled if it provisions
+    this mailbox. After the test user exists, set the exact sender address for that user:
+
+    ```sql
+    UPDATE user_entity
+       SET accountant_address = 'accountant@example.com'
+     WHERE name = 'tenant@example.com';
+    ```
+
+    Substitute the configured test mailbox owner and the statement's From address.
+
+3. [Prepare the three accountant-mail topics](#prepare-and-verify-topics). Configure the processor
+   in `apps/accountant-mail-processor-app/src/main/resources/application-local.yml`, which is
+   ignored by Git:
+
+    ```yaml
+    invoice-watcher:
+      secret:
+        aes:
+          key: <same test AES key as the mail producer>
+      accountant-mail-processor:
+        input-topic: all-mails
+        result-topic: accountant-mail.results
+        quarantine-topic: accountant-mail.quarantine
+        replay-topic: accountant-mail.replay
+      event-processor:
+        kafka:
+          bootstrap-servers: localhost:9092
+          offset-reset: earliest
+      user-configuration:
+        dao:
+          mode: jpa
+          jpa:
+            data-source:
+              basic:
+                url: jdbc:h2:tcp://localhost:9093/./invoice-watcher
+                username: sa
+                driver: org.h2.Driver
+            ddl-auto: validate
+            dialect: org.hibernate.dialect.H2Dialect
+    ```
+
+    Add the [persistent event-processing JPA settings](#configure-an-adopting-application) to
+    this same file. They use a separate database for processing state.
+4. Start the processor:
+
+    ```shell
+    ./gradlew :apps:accountant-mail-processor-app:bootRun --args=--spring.profiles.active=local
+    ```
+
+    Import the synthetic HTML message from
+    `apps/accountant-mail-processor-app/src/test/resources/accountant-statement.eml`
+    into a folder watched by the producer, preserving its From header. The producer emits a new
+    mail occurrence on the next scan. [Inspect the resulting obligations](../results/index.md#monthly-obligations-from-accountant-mail)
+    in Kafka. Configure the accountant address before the first processing of the occurrence.
+    Changing the address applies to new occurrences.
+
+Use the local broker and test mailbox for synthetic data. Recipient accounts in result records
+and original mail in quarantine require protected Kafka access when using real data.
+
+## Check the accountant-mail processor's health
+
+The management HTTP listener defaults to port 8082. Set `SERVER_PORT` to change it.
+
+```shell
+curl -i http://localhost:8082/actuator/health/liveness
+curl -i http://localhost:8082/actuator/health/readiness
+```
+
+A healthy probe returns HTTP 200 and `{"status":"UP"}`. Readiness returns HTTP 503 with
+`{"status":"DOWN"}` if the Kafka listener stops while the application remains alive. The
+probe response contains only the status. Use the processor's logs and metrics to investigate
+dependency failures or work awaiting retry.
 
 ## Exercise the foundation locally
 
@@ -25,8 +124,8 @@ with Kafka and both Datastore and H2 persistence and exercises recovery through 
     scripts/verify.sh
     ```
 
-This is the currently runnable processing/recovery workflow. Future application plans must expose
-an authenticated operational entry point before claiming operators can execute production replay.
+This fixture exercises the recovery service locally. Production replay requires an authenticated
+operator entry point.
 
 ## Configure an adopting application
 
@@ -95,28 +194,27 @@ security or create ACLs.
 ## Prepare and verify topics
 
 The runtime does not create topics or change retention automatically. The following commands are
-preparation examples for a future stage called `invoice-recognition`, using the existing local
-Kafka container. They do not start such a processor. Start the local broker using the procedure
-in [local development](local.md), and inspect its `all-mails` topic before choosing partitions.
+for the accountant-mail stage. Start the broker as described in [local development](local.md)
+and inspect its `all-mails` topic before choosing partitions.
 The example uses the local broker's single replica; a production design must select its own
 replication, backups and availability settings.
 
 ```shell
 docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
   --bootstrap-server localhost:9092 --create --if-not-exists \
-  --topic invoice-recognition.results --partitions 1 --replication-factor 1 \
+  --topic accountant-mail.results --partitions 1 --replication-factor 1 \
   --config cleanup.policy=delete --config retention.ms=604800000 \
   --config retention.bytes=-1 --config max.message.bytes=1048588
 
 docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
   --bootstrap-server localhost:9092 --create --if-not-exists \
-  --topic invoice-recognition.quarantine --partitions 1 --replication-factor 1 \
+  --topic accountant-mail.quarantine --partitions 1 --replication-factor 1 \
   --config cleanup.policy=delete --config retention.ms=604800000 \
   --config retention.bytes=-1 --config max.message.bytes=4194304
 
 docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
   --bootstrap-server localhost:9092 --create --if-not-exists \
-  --topic invoice-recognition.replay --partitions 1 --replication-factor 1 \
+  --topic accountant-mail.replay --partitions 1 --replication-factor 1 \
   --config cleanup.policy=delete --config retention.ms=604800000 \
   --config retention.bytes=-1 --config max.message.bytes=2097152
 ```
@@ -130,7 +228,7 @@ docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh
 
 docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-configs.sh \
   --bootstrap-server localhost:9092 --entity-type topics \
-  --entity-name invoice-recognition.quarantine --describe --all
+  --entity-name accountant-mail.quarantine --describe --all
 ```
 
 Preflight requires explicit finite quarantine time retention, delete-only cleanup and no competing
@@ -237,7 +335,6 @@ records the expected retention for each topic role, and startup compares those e
 effective broker settings. Internal Kafka offset and transaction topics have their own compacted
 broker-managed semantics; this policy concerns application topics.
 
-The example stages are not deployed by these commands. Their separate retention windows do not
-extend attachment deadlines. Current attachment sizing assumes no quarantine; before deploying a
-stage that retains attachment references, approve evidence retention covering its complete recovery
-path. See [attachment evidence](mail-attachments.md).
+The accountant-mail stage reads only the mail body. Topic retention does not extend attachment
+deadlines. A future stage that retains attachment references needs evidence retention covering its
+complete recovery path. See [attachment evidence](mail-attachments.md).

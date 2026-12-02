@@ -9,7 +9,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tag;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,8 +32,8 @@ public final class ProcessorKafkaLifecycle implements SmartLifecycle {
   private final ProcessorProperties runtimeProperties;
   private final ProcessorKafkaProperties properties;
   private final MeterRegistry registry;
-  private final List<ConcurrentMessageListenerContainer<byte[], byte[]>> containers =
-      new ArrayList<>();
+  private final ConcurrentHashMap<String, ConcurrentMessageListenerContainer<byte[], byte[]>>
+      containers = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<String, AtomicLong> lags = new ConcurrentHashMap<>();
   private ScheduledExecutorService scheduler;
   private volatile boolean running;
@@ -97,7 +96,7 @@ public final class ProcessorKafkaLifecycle implements SmartLifecycle {
                 new DefaultKafkaConsumerFactory<byte[], byte[]>(config), containerProperties);
         container.setConcurrency(properties.concurrency());
         container.setCommonErrorHandler(new CommonContainerStoppingErrorHandler());
-        containers.add(container);
+        containers.put(stage.name(), container);
         container.start();
       }
       scheduler =
@@ -152,12 +151,23 @@ public final class ProcessorKafkaLifecycle implements SmartLifecycle {
 
   @Override
   public synchronized void stop() {
+    running = false;
     if (scheduler != null) {
       scheduler.shutdownNow();
     }
-    containers.forEach(ConcurrentMessageListenerContainer::stop);
+    containers.values().forEach(ConcurrentMessageListenerContainer::stop);
     containers.clear();
-    running = false;
+  }
+
+  /** Reports local listener state without checking broker connectivity or partition assignments. */
+  public boolean isStageListening(String stageName) {
+    var container = containers.get(stageName);
+    if (!running || container == null || !container.isRunning()) {
+      return false;
+    }
+    var listeners = container.getContainers();
+    return listeners.size() == container.getConcurrency()
+        && listeners.stream().allMatch(listener -> listener.isRunning());
   }
 
   @Override

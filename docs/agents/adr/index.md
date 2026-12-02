@@ -35,3 +35,5 @@ this list is usually enough; open a record to see why.
 | [0028](0028-describe-secret-scalars-in-source-and-packaged-metadata.md) | Describe Secret scalars in source and packaged metadata | accepted |
 | [0029](0029-review-sbom-coverage-when-adding-third-party-tools-and-dependencies.md) | Review SBOM coverage when adding third-party tools and dependencies | accepted |
 | [0030](0030-keep-attachment-evidence-in-private-immutable-blobs-and-expire-it-independently.md) | Keep attachment evidence in private immutable blobs and expire it independently | accepted |
+| [0031](0031-provide-health-probes-for-long-running-kubernetes-applications.md) | Provide health probes for long-running Kubernetes applications | accepted |
+| [0032](0032-serialize-kafka-event-enums-as-stable-strings.md) | Serialize Kafka event enums as stable strings | accepted |

@@ -4,6 +4,7 @@ import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.User;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.ConfigurationConflictException;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.GmailGrantDao;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.RegistrationDao;
+import com.guslarz.invoicewatcher.dao.userconfiguration.jpa.UserConfigurationDaoJpaAutoConfiguration.Beans;
 import com.guslarz.invoicewatcher.dao.userconfiguration.jpa.entity.FolderConfigEntity;
 import com.guslarz.invoicewatcher.dao.userconfiguration.jpa.entity.MailScanConfigEntity;
 import com.guslarz.invoicewatcher.dao.userconfiguration.jpa.entity.mailcredentials.GmailOauthCredentialsEntity;
@@ -21,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
+@Transactional(Beans.TRANSACTION_MANAGER)
 public class RegistrationDaoJpaImpl implements RegistrationDao, GmailGrantDao {
 
   private final UserRepository repository;

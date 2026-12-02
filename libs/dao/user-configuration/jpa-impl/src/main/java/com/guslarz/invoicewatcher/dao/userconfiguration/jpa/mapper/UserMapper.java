@@ -17,6 +17,7 @@ public class UserMapper {
         .name(user.name())
         .ownerSubject(user.ownerSubject())
         .configurationVersion(user.configurationVersion())
+        .accountantAddress(user.accountantAddress())
         .scanConfigs(user.scanConfigs().stream().map(mailScanConfigMapper::convert).toList())
         .build();
   }
@@ -27,6 +28,7 @@ public class UserMapper {
         .name(user.name())
         .ownerSubject(user.ownerSubject())
         .configurationVersion(user.configurationVersion())
+        .accountantAddress(user.accountantAddress())
         .scanConfigs(user.scanConfigs().stream().map(mailScanConfigMapper::convert).toList())
         .build();
   }

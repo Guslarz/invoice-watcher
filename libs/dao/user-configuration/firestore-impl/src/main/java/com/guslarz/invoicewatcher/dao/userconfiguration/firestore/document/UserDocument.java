@@ -21,5 +21,6 @@ public class UserDocument {
 
   private String ownerSubject;
   private Long configurationVersion;
+  private String accountantAddress;
   private List<MailScanConfigDocument> scanConfigs;
 }
