@@ -25,7 +25,9 @@
   `build/docs-reference/` for `scripts/gen-reference.py`. `./gradlew docsReference` runs it in all modules.
 - Java 25 via toolchain; repositories only in `dependencyResolutionManagement` of
   `settings.gradle.kts` (project repositories fail the build).
-- Dependency versions live in `gradle/libs.versions.toml`; Spring-managed ones have no version.
+- Put explicit dependency pins in the `[versions]` section of `gradle/libs.versions.toml` and
+  reference them with `version.ref` in the corresponding catalog entries. Spring-managed
+  dependencies use the BOM without a catalog version.
   Spring modules import the `spring-cloud-gcp-dependencies` BOM (catalog) and then the Spring Boot
   BOM, which wins where both manage a version; libraries do not apply the Spring Boot plugin.
   Included build-logic test suites also import the catalog's Spring Boot BOM instead of pinning

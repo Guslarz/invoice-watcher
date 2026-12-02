@@ -8,6 +8,7 @@ import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.FolderCo
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.MailScanConfig;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.MailServer;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.User;
+import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.AccountantAddressDao;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.ConfigurationConflictException;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.FolderConfigDaoService;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.GmailGrantDao;
@@ -98,6 +99,30 @@ class UserConfigurationDaoJpaAutoConfigurationTest {
   private static int rows(JdbcTemplate jdbc, String table) {
     Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class);
     return count == null ? 0 : count;
+  }
+
+  @Test
+  @DisplayName("USER-005: reads the accountant by exact user name and preserves it on replacement")
+  void readsAccountantFromSharedConfiguration() {
+    // given
+    uut.run(context -> {
+      var users = context.getBean(UserDaoService.class);
+      var addresses = context.getBean(AccountantAddressDao.class);
+      var user = mockUser("imap.example.com", "secret", List.of("INBOX"));
+      users.upsertUserByName(user);
+      var before = addresses.findAccountantAddress(user.name());
+
+      // when
+      users.upsertUserByName(user.toBuilder().accountantAddress("accountant@example.com").build());
+      users.upsertUserByName(user);
+      var configured = addresses.findAccountantAddress(user.name());
+
+      // then
+      assertThat(before).isEmpty();
+      assertThat(configured).contains("accountant@example.com");
+      assertThat(addresses.findAccountantAddress("other@example.com")).isEmpty();
+      assertThat(addresses.findAccountantAddress("JAN@example.com")).isEmpty();
+    });
   }
 
   @Test

@@ -77,7 +77,11 @@ public class RegistrationDaoFirestoreImpl implements RegistrationDao, GmailGrant
         tx -> {
           var doc = owned(tx, email, subject, version);
           User current = read(tx, doc);
-          User next = change.apply(current).toBuilder().configurationVersion(version + 1).build();
+          User next =
+              change.apply(current).toBuilder()
+                  .configurationVersion(version + 1)
+                  .accountantAddress(current.accountantAddress())
+                  .build();
           next = assignFolderIds(next, this::assignMissingFolderId);
           List<String> nextIds =
               next.scanConfigs().stream()

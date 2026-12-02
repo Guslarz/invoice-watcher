@@ -122,6 +122,10 @@ The mail payload also contains `attachmentManifest`. Its `version` is
   lifetime compatibility check before adoption. Kafka retention is asynchronous segment cleanup,
   not a promise to keep events indefinitely or to delete each event at an exact instant.
 
+- **EVENT-015** Categorical enum fields in newly published Kafka event contracts use documented,
+  stable JSON string values. Reordering implementation constants preserves every published value.
+  Published values retain their meaning for the contract version.
+
 ## Acceptance
 
 - **EVENT-001** Given a folder with three new messages, when it is scanned, then three events
@@ -176,6 +180,9 @@ The mail payload also contains `attachmentManifest`. Its `version` is
 - **EVENT-014** Given a topic with explicit seven-day delete-only retention, no byte-retention
   cap and append timestamps, when publishing, then preflight succeeds; changing effective policy
   prevents publication with a safe operational failure.
+
+- **EVENT-015** Given a recognized ZUS obligation, when its event is read from Kafka, then
+  `payload.evidence.kind` is the JSON string `"ZUS"`.
 
 ## Configuration
 

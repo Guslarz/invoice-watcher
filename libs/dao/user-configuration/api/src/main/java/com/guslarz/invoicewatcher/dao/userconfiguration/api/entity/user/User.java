@@ -9,6 +9,7 @@ public record User(
     String name,
     String ownerSubject,
     Long configurationVersion,
+    String accountantAddress,
     List<MailScanConfig> scanConfigs) {
 
   public User {

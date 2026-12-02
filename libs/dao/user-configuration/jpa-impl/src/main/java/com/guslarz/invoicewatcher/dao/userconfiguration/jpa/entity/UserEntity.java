@@ -29,6 +29,7 @@ public class UserEntity {
   private String ownerSubject;
 
   private Long configurationVersion;
+  private String accountantAddress;
 
   @OneToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
   private List<MailScanConfigEntity> scanConfigs;

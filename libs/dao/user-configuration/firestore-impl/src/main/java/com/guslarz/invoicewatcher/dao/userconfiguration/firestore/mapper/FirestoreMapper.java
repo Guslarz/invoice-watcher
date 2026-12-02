@@ -33,6 +33,7 @@ public class FirestoreMapper {
         .name(doc.getName())
         .ownerSubject(doc.getOwnerSubject())
         .configurationVersion(doc.getConfigurationVersion())
+        .accountantAddress(doc.getAccountantAddress())
         .scanConfigs(
             Optional.ofNullable(doc.getScanConfigs()).orElse(List.of()).stream()
                 .map(scanConfig -> toMailScanConfig(scanConfig, folderDocs))
@@ -46,6 +47,7 @@ public class FirestoreMapper {
         .name(user.name())
         .ownerSubject(user.ownerSubject())
         .configurationVersion(user.configurationVersion())
+        .accountantAddress(user.accountantAddress())
         .scanConfigs(user.scanConfigs().stream().map(this::toMailScanConfigDocument).toList())
         .build();
   }

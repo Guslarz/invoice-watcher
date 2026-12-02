@@ -1,8 +1,8 @@
 # Event processing foundations
 
 InvoiceWatcher provides reusable processing and recovery services for applications that consume
-mail events. Invoice recognition, payment recognition and matching applications are not yet
-implemented or deployed. Installing the libraries registers no consumer until an application
+mail events. The accountant-mail processor is the first local application using these services.
+Installing the libraries registers no consumer until an application
 declares a stage, its handler, processing version, supported contracts and topics. Disabled
 stages create no owned clock, executor, registry, transport or implementation settings. Selector
 metadata does not instantiate an API properties bean; active features validate implementation
@@ -24,17 +24,35 @@ new processing version creates independent processing; it does not silently over
 Handlers produce result candidates with stable local item identities. The accepted result includes
 its stable result/processing identities, source reference and original transport coordinates,
 method/version, timestamps, outcome, reason codes and capability-owned evidence. Accepted bytes and
-timestamps stay fixed during republication. Recognition-specific fields and confidence rules belong
-to the future recognition applications. An input may complete with no relevant results.
+timestamps stay fixed during republication. Each recognition application defines its own evidence
+fields and review rules. An input may complete with no relevant results.
 
 A review-required result is a successful processing outcome carrying evidence for later review.
 It is not a failed record and does not enter the technical retry/quarantine loop. The foundation
 provides no manual-review resolution workflow.
 
+## Monthly obligations from accountant mail
+
+The processor looks up the accountant's address in the mailbox owner's user configuration.
+It reads the supported Polish HTML statement and emits one record for each reported PIT-28,
+VAT-7 and total ZUS contribution. Each record includes the reporting period, amount, currency,
+due date and a reference to the source message. A complete recipient account is included if
+present in the corresponding table row. Payment links are ignored.
+
+A statement with an unreadable or ambiguous field can yield an entry for review alongside usable
+entries from the same message. Repeated delivery of the same original mail occurrence preserves
+the same effective results. A separately received correction retains its own source reference.
+See [how to run the processor locally](../setup/event-processing.md#run-the-accountant-mail-processor-locally).
+
+The processor's readiness probe reports whether the application has started and its Kafka listener
+is running. A running listener may be idle, awaiting assignment or paused for retry. The processor
+controls Kafka consumption independently of probe status. Liveness reports application availability
+without querying Kafka or persistence.
+
 ## Durable recovery
 
-Processing state is accessed through a DAO API. Its initial implementation uses Firestore in
-Datastore mode, isolated from user-configuration entities. Handler code receives no database client.
+Processing state is accessed through a DAO API. Firestore in Datastore mode and JPA both keep processing state separate from user configuration.
+Handlers access user settings through the user-configuration DAO.
 Persisted claims fence stale workers, and retry admission/deadlines survive process restarts.
 
 Accepted outcomes and pending result values are stored atomically. The input can then be committed.

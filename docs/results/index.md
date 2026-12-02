@@ -131,10 +131,34 @@ deployment, the Kafka service, the generated config maps, the `app-sa` service a
 *Synced* when the cluster matches `deployments/k8s-apps/environments/dev` at the committed
 ArgoCD target revision: master for development, or the selected release tag for a release.
 
+## Monthly obligations from accountant mail
+
+The synthetic statement in the [local setup](../setup/event-processing.md#run-the-accountant-mail-processor-locally)
+produces these results for October 2026:
+
+| Obligation | Amount | Due date |
+|---|---:|---|
+| PIT-28 | PLN 2,533.00 | 2026-11-20 |
+| VAT-7 | PLN 5,265.00 | 2026-11-25 |
+| ZUS total | PLN 2,618.87 | 2026-11-20 |
+
+Read all three records from the local result topic:
+
+```shell
+docker compose -f .run/files/kafka.yml exec kafka \
+  /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
+  --topic accountant-mail.results --from-beginning --property print.key=true --max-messages 3
+```
+
+The key is the mailbox owner's address. Each `accountant.obligation.recognized` version 1
+event contains `payload.sourceRefs`, `payload.outcome` and the extracted details under
+`payload.evidence`. The published obligation kinds are the JSON strings `"PIT_28"`,
+`"VAT_7"`, and `"ZUS"`. The synthetic PIT and VAT records share a recipient account.
+ZUS uses the account from its total row.
+
 ## Processor diagnostics
 
-The shared foundation has synthetic integration fixtures, rather than a deployed recognition
-application. Its [processing and recovery behavior](../system/event-processing.md) emits safe
+The [shared processing runtime](../system/event-processing.md) emits safe
 structured fields such as stage, processing identity, attempt and reason:
 
 ```text

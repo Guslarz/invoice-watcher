@@ -1,0 +1,36 @@
+From: Test Accountant <accountant@example.com>
+To: tenant@example.com
+Subject: Synthetic monthly accountant statement
+Date: Fri, 6 Nov 2026 10:00:00 +0000
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Dzie=C5=84 dobry,</p>
+<p>1. Miesi=C4=85c Pa=C5=BAdziernik 2026 zosta=C5=82 zamkni=C4=99ty.</p>
+<table style=3D"border-collapse: collapse">
+<tbody>
+<tr><td><strong>Tytu=C5=82</strong></td><td>Kwota</td><td>Numer mikrorachun=
+ku podatkowego</td>
+<td>Termin p=C5=82atno=C5=9Bci</td><td>P=C5=82atno=C5=9B=C4=87</td></tr>
+<tr><td>Podatek dochodowy (PIT-28)</td><td>2&nbsp;533,00</td>
+<td>00 1111 2222 3333 4444 5555 6666</td><td>20-11-2026</td>
+<td><a href=3D"https://payments.example.invalid/pay?token=3Dsynthetic">Op=
+=C5=82a=C4=87</a></td></tr>
+<tr><td>Podatek VAT (VAT-7)</td><td>5&nbsp;265,00</td>
+<td>00 1111 2222 3333 4444 5555 6666</td><td>25-11-2026</td><td></td></tr>
+</tbody>
+</table>
+<p>Sk=C5=82adki ZUS za miesi=C4=85c 10.2026</p>
+<table>
+<tr><th>Termin p=C5=82atno=C5=9Bci</th><th>Indywidualny numer rachunku sk=
+=C5=82adkowego</th>
+<th>Kwota sk=C5=82adki</th><th>Op=C5=82acane sk=C5=82adki</th><th>P=C5=82at=
+no=C5=9B=C4=87</th></tr>
+<tr><td>-</td><td>-</td><td>2&nbsp;618,87</td>
+<td><strong>spo=C5=82eczne, zdrowotna, fundusz pracy<br>Du=C5=BCy ZUS</stro=
+ng></td><td>&nbsp;</td></tr>
+<tr><td>20-11-2026</td><td>00 9999 8888 7777 6666 5555 4444</td><td>2&nbsp;=
+618,87</td>
+<td><strong>RAZEM do wp=C5=82aty</strong></td><td></td></tr>
+</table>

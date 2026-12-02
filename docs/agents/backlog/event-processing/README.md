@@ -17,7 +17,9 @@ establish that the initiative's goals have been met.
   Retained legacy flat events have no guaranteed source identity.
 - Message bodies are read according to MAIL-030–032 in the
   [mail-scanning spec](../../specs/mail-scanning.md); PDF attachment evidence is captured separately without parsing.
-- There are no downstream consumers, recognition modules, matching logic or payment-status storage.
+- The local accountant-mail processor recognizes PIT, VAT and ZUS obligations from one monthly
+  HTML template. Invoice recognition, transfer recognition, matching and payment-status storage
+  remain pending.
 
 ## Selected direction
 
@@ -138,10 +140,17 @@ claims, bounded retries, an outbox, quarantine and a reusable replay service, wi
 behind the processing DAO API. Synthetic fixtures exercise them without a recognition application.
 No standalone helper application is introduced.
 
-Stage 0's capability-specific recognition result contracts remain incomplete and are reviewed
-with the Stage 1/2 pipeline plans below. The first actual processor must expose an authenticated
-operational recovery interface backed by the shared service and satisfy its production
-security/durability prerequisites; library delivery alone is not deployed operator functionality.
+Invoice and payment result contracts will be reviewed with the Stage 1/2 plans below.
+A production rollout requires an authenticated recovery interface backed by the shared service
+and must satisfy its production security and durability prerequisites.
+
+### First local processor — Accountant mail
+
+The accountant-mail processor reads monthly HTML statements from a configured accountant and
+publishes the reported tax and contribution obligations, with source references and optional
+recipient accounts. The first parser targets the supplied template.
+[Broader accountant-mail format coverage](accountant-mail-format-coverage.md) and
+[deployment on Kubernetes](deploy-accountant-mail-processor.md) are later milestones.
 
 ### Stage 1 — Invoice recognition
 

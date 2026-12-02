@@ -24,7 +24,10 @@ Rules:
   bump regenerate it with
   `tofu providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64`.
 - Secrets never go into the repository — Secret Manager + external-secrets (ADR-0006).
-- Every container declares probes, CPU/memory requests and a memory limit; no CPU limits.
+- Long-running application containers declare liveness and readiness probes. Add a startup
+  probe when initialization can exceed the liveness budget. See
+  [ADR-0031](../adr/0031-provide-health-probes-for-long-running-kubernetes-applications.md).
+- Every container declares CPU/memory requests and a memory limit. Leave CPU limits unset.
 - The `version` pod label is set by the overlay (`overlays/<env>/deployment-version-patch.yml`),
   never in `base/`.
 - YAML files end in `.yml`. `.yaml` only where a tool requires the name: `Chart.yaml` and `values.yaml`

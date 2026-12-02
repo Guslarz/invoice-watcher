@@ -10,6 +10,7 @@ import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.FolderCo
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.MailScanConfig;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.MailServer;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.User;
+import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.AccountantAddressDao;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.ConfigurationConflictException;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.FolderConfigDaoService;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.GmailGrantDao;
@@ -41,7 +42,7 @@ class RegistrationDatastoreIntegrationTest {
 
   @Test
   @DisplayName(
-      "REG-002 REG-006 REG-007 REG-015 USER-004: Datastore registration and scanning share atomic"
+      "REG-002 REG-006 REG-007 REG-015 USER-004 USER-005: Datastore registration and scanning share atomic"
           + " state")
   void preservesPositionsAndRejectsStaleWrites(@Mock SecretFactory factory) {
     // given
@@ -63,7 +64,7 @@ class RegistrationDatastoreIntegrationTest {
       assertThat(context.getBean(Datastore.class).getOptions().getProjectId())
           .isEqualTo(emulator.getProjectId());
       var registration = context.getBean(RegistrationDao.class);
-      var scanner = context.getBean(UserDaoService.class);
+      var addresses = context.getBean(AccountantAddressDao.class);
       var positions = context.getBean(FolderConfigDaoService.class);
       final var grants = context.getBean(GmailGrantDao.class);
       String email = UUID.randomUUID() + "@example.com";
@@ -76,6 +77,7 @@ class RegistrationDatastoreIntegrationTest {
               .name(email)
               .ownerSubject(owner)
               .configurationVersion(0L)
+              .accountantAddress("accountant@example.com")
               .scanConfigs(
                   List.of(
                       new MailScanConfig(
@@ -89,9 +91,12 @@ class RegistrationDatastoreIntegrationTest {
       positions.updateScanPosition(folder, new ScanPosition(7, 42));
       var updated = registration.update(email, owner, 0, user -> user);
       // then
+      assertThat(addresses.findAccountantAddress(email)).contains("accountant@example.com");
+      assertThat(addresses.findAccountantAddress("other@example.com")).isEmpty();
       assertThat(updated.scanConfigs().getFirst().folders())
           .singleElement()
           .satisfies(f -> assertThat(f.lastUid()).isEqualTo(42));
+      var scanner = context.getBean(UserDaoService.class);
       assertThat(scanner.findAll()).anySatisfy(u -> assertThat(u.name()).isEqualTo(email));
       assertThat(catchThrowable(() -> registration.update(email, owner, 0, user -> user)))
           .isInstanceOf(ConfigurationConflictException.class);
@@ -106,6 +111,12 @@ class RegistrationDatastoreIntegrationTest {
       positions.updateScanPosition(folder, new ScanPosition(7, 43));
       assertThat(registration.find(email, owner)).isEmpty();
       assertThat(grants.updateGrant(email, "grant", 1, credentials)).isFalse();
+      assertThat(addresses.findAccountantAddress(email)).isEmpty();
+      scanner.upsertUserByName(source.toBuilder().accountantAddress(null).build());
+      assertThat(addresses.findAccountantAddress(email)).isEmpty();
+      scanner.upsertUserByName(source.toBuilder().accountantAddress("new@example.com").build());
+      scanner.upsertUserByName(source.toBuilder().accountantAddress(null).build());
+      assertThat(addresses.findAccountantAddress(email)).contains("new@example.com");
     });
   }
 

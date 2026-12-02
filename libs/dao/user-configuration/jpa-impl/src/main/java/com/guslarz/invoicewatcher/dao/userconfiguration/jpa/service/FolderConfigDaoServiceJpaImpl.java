@@ -2,6 +2,7 @@ package com.guslarz.invoicewatcher.dao.userconfiguration.jpa.service;
 
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.FolderConfig;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.FolderConfigDaoService;
+import com.guslarz.invoicewatcher.dao.userconfiguration.jpa.UserConfigurationDaoJpaAutoConfiguration.Beans;
 import com.guslarz.invoicewatcher.dao.userconfiguration.jpa.repository.FolderConfigRepository;
 import com.guslarz.invoicewatcher.mailconnector.api.ScanPosition;
 import java.util.Optional;
@@ -18,7 +19,7 @@ public class FolderConfigDaoServiceJpaImpl implements FolderConfigDaoService {
   private final FolderConfigRepository folderConfigRepository;
 
   @Override
-  @Transactional
+  @Transactional(Beans.TRANSACTION_MANAGER)
   public void updateScanPosition(FolderConfig folderConfig, ScanPosition position) {
     id(folderConfig)
         .ifPresent(
