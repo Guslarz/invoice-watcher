@@ -8,15 +8,18 @@ class SharedTestcontainersTest {
   @Test
   void createsIndependentUnstartedFixturesWithPinnedImages() {
     // given
-    var first = SharedTestcontainers.kafka();
-    var second = SharedTestcontainers.kafka();
+    var firstKafka = SharedTestcontainers.kafka();
+    var firstDatastore = SharedTestcontainers.datastore();
     // when
-    var datastore = SharedTestcontainers.datastore();
+    var secondKafka = SharedTestcontainers.kafka();
+    var secondDatastore = SharedTestcontainers.datastore();
     // then
-    assertThat(first).isNotSameAs(second);
-    assertThat(first.getContainerId()).isNull();
-    assertThat(second.getContainerId()).isNull();
-    assertThat(datastore.getContainerId()).isNull();
+    assertThat(firstKafka).isNotSameAs(secondKafka);
+    assertThat(firstDatastore).isNotSameAs(secondDatastore);
+    assertThat(firstKafka.getContainerId()).isNull();
+    assertThat(secondKafka.getContainerId()).isNull();
+    assertThat(firstDatastore.getContainerId()).isNull();
+    assertThat(secondDatastore.getContainerId()).isNull();
     assertThat(SharedTestcontainers.image("kafka"))
         .startsWith("apache/kafka:")
         .doesNotEndWith(":latest");
