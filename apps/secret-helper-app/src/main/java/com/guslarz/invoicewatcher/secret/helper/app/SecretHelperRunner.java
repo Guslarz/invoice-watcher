@@ -28,16 +28,13 @@ public class SecretHelperRunner implements CommandLineRunner {
     String[] cliArgs = Arrays.stream(args)
         .filter(arg -> !arg.startsWith(SPRING_ARGUMENT_PREFIX))
         .toArray(String[]::new);
-    return createCommandLine().execute(cliArgs);
-  }
-
-  static CommandLine createCommandLine() {
-    return new CommandLine(new SecretHelperCommand())
+    CommandLine command = new CommandLine(new SecretHelperCommand())
         .setExecutionExceptionHandler((exception, commandLine, parseResult) -> {
           commandLine.getErr().println("Error: " + describe(exception));
           commandLine.getErr().flush();
           return 1;
         });
+    return command.execute(cliArgs);
   }
 
   /**

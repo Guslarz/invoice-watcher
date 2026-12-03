@@ -4,21 +4,19 @@ import com.guslarz.invoicewatcher.util.aes.AesUtil;
 import picocli.CommandLine.Command;
 
 import javax.crypto.SecretKey;
-import java.util.concurrent.Callable;
 
 @Command(
     name = "generate-key",
     description = "Prints a new random Base64-encoded AES-256 key.",
     mixinStandardHelpOptions = true
 )
-public class GenerateKeyCommand implements Callable<Integer> {
+public class GenerateKeyCommand implements Runnable {
 
   private static final int KEY_LENGTH = 32;
 
   @Override
-  public Integer call() {
+  public void run() {
     IO.println(AesUtil.encodeSecretKey(generateSecretKey()));
-    return 0;
   }
 
   private SecretKey generateSecretKey() {
