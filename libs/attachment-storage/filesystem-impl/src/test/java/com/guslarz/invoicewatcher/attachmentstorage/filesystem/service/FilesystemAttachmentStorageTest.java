@@ -141,6 +141,27 @@ class FilesystemAttachmentStorageTest {
   }
 
   @Test
+  @DisplayName("ATTACHMENT-013: a valid header cannot hide changed attachment bytes")
+  void rejectsCorruptedContentOnReadAndDuplicateCapture() throws Exception {
+    // given
+    try (var uut = backend()) {
+      String generation = put(uut).generation();
+      byte[] corrupted = Files.readAllBytes(object());
+      corrupted[corrupted.length - 1] ^= 1;
+      Files.write(object(), corrupted);
+
+      // when
+      var readFailure = catchThrowable(() -> uut.read(KEY, generation, content.length));
+      var putFailure = catchThrowable(() -> put(uut));
+
+      // then
+      assertThat(readFailure).hasMessage("evidence-integrity-failure");
+      assertThat(putFailure).hasMessage("evidence-integrity-failure");
+      assertThat(Files.readAllBytes(object())).isEqualTo(corrupted);
+    }
+  }
+
+  @Test
   @DisplayName(
       "ATTACHMENT-013: traversal, symlink files and symlink owner directories cannot escape root")
   void rejectsUnsafePathsAndPreservesOutsideFiles() throws Exception {
