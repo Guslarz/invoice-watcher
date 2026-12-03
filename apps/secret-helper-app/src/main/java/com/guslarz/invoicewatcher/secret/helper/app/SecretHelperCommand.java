@@ -8,8 +8,6 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.ParameterException;
 import picocli.CommandLine.Spec;
 
-import java.util.concurrent.Callable;
-
 @Command(
     name = "secret-helper",
     description = "Generates the AES key for InvoiceWatcher and encrypts and decrypts secrets "
@@ -22,7 +20,7 @@ import java.util.concurrent.Callable;
         GenerateKeyCommand.class
     }
 )
-public class SecretHelperCommand implements Callable<Integer> {
+public class SecretHelperCommand implements Runnable {
 
   @Spec
   private CommandSpec spec;
@@ -31,7 +29,7 @@ public class SecretHelperCommand implements Callable<Integer> {
    * Runs only without a subcommand: picocli reports it as a usage error (usage, exit status 2).
    */
   @Override
-  public Integer call() {
+  public void run() {
     throw new ParameterException(spec.commandLine(), "Missing required subcommand");
   }
 }
