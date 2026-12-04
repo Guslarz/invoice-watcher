@@ -196,17 +196,20 @@ public final class FilesystemAttachmentStorage implements AttachmentStorage, Aut
       if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
         throw failure("evidence-missing");
       }
-      Metadata metadata = metadata(target);
-      if (!metadata.generation().equals(generation)) {
-        throw failure("evidence-missing");
+      try (var file = openObject(target);
+          var input = new DataInputStream(Channels.newInputStream(file))) {
+        Metadata metadata = readMetadata(input, file.size());
+        if (!metadata.generation().equals(generation)) {
+          throw failure("evidence-missing");
+        }
+        if (!metadata.availableUntil().isAfter(clock.instant())) {
+          throw failure("evidence-expired");
+        }
+        if (!metadata.ownerScope().equals(key.substring(0, 64)) || metadata.byteLength() > maxBytes) {
+          throw failure("evidence-integrity-failure");
+        }
+        return readContent(input, metadata);
       }
-      if (!metadata.availableUntil().isAfter(clock.instant())) {
-        throw failure("evidence-expired");
-      }
-      if (!metadata.ownerScope().equals(key.substring(0, 64)) || metadata.byteLength() > maxBytes) {
-        throw failure("evidence-integrity-failure");
-      }
-      return content(target, metadata);
     } catch (NoSuchFileException exception) {
       throw failure("evidence-missing");
     } catch (IOException exception) {
@@ -217,83 +220,71 @@ public final class FilesystemAttachmentStorage implements AttachmentStorage, Aut
   private StoredAttachment existing(
       Path target, String owner, byte[] bytes, String sha, Instant capturedAt, Instant until)
       throws IOException {
-    Metadata metadata = metadata(target);
-    if (!metadata.ownerScope().equals(owner)
-        || !metadata.sha256().equals(sha)
-        || metadata.byteLength() != bytes.length
-        || !metadata.capturedAt().equals(capturedAt)
-        || !metadata.availableUntil().equals(until)
-        || !Arrays.equals(content(target, metadata), bytes)) {
-      throw failure("evidence-integrity-failure");
+    try (var file = openObject(target);
+        var input = new DataInputStream(Channels.newInputStream(file))) {
+      Metadata metadata = readMetadata(input, file.size());
+      if (!metadata.ownerScope().equals(owner)
+          || !metadata.sha256().equals(sha)
+          || metadata.byteLength() != bytes.length
+          || !metadata.capturedAt().equals(capturedAt)
+          || !metadata.availableUntil().equals(until)
+          || !Arrays.equals(readContent(input, metadata), bytes)) {
+        throw failure("evidence-integrity-failure");
+      }
+      return new StoredAttachment(metadata.generation(), sha, bytes.length);
     }
-    return new StoredAttachment(metadata.generation(), sha, bytes.length);
   }
 
-  private Metadata metadata(Path file) throws IOException {
-    if (Files.isSymbolicLink(file)
-        || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
+  private static FileChannel openObject(Path file) throws IOException {
+    if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
         || !Files.getPosixFilePermissions(file, LinkOption.NOFOLLOW_LINKS)
             .equals(FILE_PERMISSIONS)) {
       throw failure("invalid-evidence-reference");
     }
-    long size = Files.size(file);
-    if (size < 8 || size > MAX_HEADER + MAX_BYTES + 8L) {
-      throw failure("evidence-integrity-failure");
-    }
-    try (DataInputStream input =
-        new DataInputStream(Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS))) {
-      if (input.readInt() != MAGIC) {
-        throw failure("evidence-integrity-failure");
-      }
-      int length = input.readInt();
-      if (length < 1 || length > MAX_HEADER) {
-        throw failure("evidence-integrity-failure");
-      }
-      byte[] header = input.readNBytes(length);
-      Metadata result;
-      try {
-        result = mapper.readValue(header, Metadata.class);
-      } catch (RuntimeException exception) {
-        throw failure("evidence-integrity-failure");
-      }
-      if (header.length != length
-          || result == null
-          || result.version() != 1
-          || result.generation() == null
-          || !GENERATION.matcher(result.generation()).matches()
-          || result.ownerScope() == null
-          || !HASH.matcher(result.ownerScope()).matches()
-          || result.sha256() == null
-          || !HASH.matcher(result.sha256()).matches()
-          || result.byteLength() < 0
-          || result.byteLength() > MAX_BYTES
-          || size != 8L + length + result.byteLength()
-          || result.capturedAt() == null
-          || result.availableUntil() == null
-          || !result.availableUntil().isAfter(result.capturedAt())) {
-        throw failure("evidence-integrity-failure");
-      }
-      return result;
-    }
+    return FileChannel.open(file, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
   }
 
-  private byte[] content(Path file, Metadata metadata) throws IOException {
-    try (DataInputStream input =
-        new DataInputStream(Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS))) {
-      if (input.readInt() != MAGIC) {
-        throw failure("evidence-integrity-failure");
-      }
-      int length = input.readInt();
-      if (length < 1 || length > MAX_HEADER) {
-        throw failure("evidence-integrity-failure");
-      }
-      input.skipNBytes(length);
-      byte[] bytes = input.readNBytes(metadata.byteLength() + 1);
-      if (bytes.length != metadata.byteLength() || !digest(bytes).equals(metadata.sha256())) {
-        throw failure("evidence-integrity-failure");
-      }
-      return bytes;
+  private Metadata readMetadata(DataInputStream input, long size) throws IOException {
+    if (size < 8 || size > MAX_HEADER + MAX_BYTES + 8L || input.readInt() != MAGIC) {
+      throw failure("evidence-integrity-failure");
     }
+    int length = input.readInt();
+    if (length < 1 || length > MAX_HEADER) {
+      throw failure("evidence-integrity-failure");
+    }
+    byte[] header = input.readNBytes(length);
+    Metadata result;
+    try {
+      result = mapper.readValue(header, Metadata.class);
+    } catch (RuntimeException exception) {
+      throw failure("evidence-integrity-failure");
+    }
+    if (header.length != length
+        || result == null
+        || result.version() != 1
+        || result.generation() == null
+        || !GENERATION.matcher(result.generation()).matches()
+        || result.ownerScope() == null
+        || !HASH.matcher(result.ownerScope()).matches()
+        || result.sha256() == null
+        || !HASH.matcher(result.sha256()).matches()
+        || result.byteLength() < 0
+        || result.byteLength() > MAX_BYTES
+        || size != 8L + length + result.byteLength()
+        || result.capturedAt() == null
+        || result.availableUntil() == null
+        || !result.availableUntil().isAfter(result.capturedAt())) {
+      throw failure("evidence-integrity-failure");
+    }
+    return result;
+  }
+
+  private static byte[] readContent(DataInputStream input, Metadata metadata) throws IOException {
+    byte[] bytes = input.readNBytes(metadata.byteLength() + 1);
+    if (bytes.length != metadata.byteLength() || !digest(bytes).equals(metadata.sha256())) {
+      throw failure("evidence-integrity-failure");
+    }
+    return bytes;
   }
 
   public synchronized void cleanupExpired() {
@@ -338,8 +329,9 @@ public final class FilesystemAttachmentStorage implements AttachmentStorage, Aut
           Files.deleteIfExists(file);
         } else if (name.endsWith(".blob")
             && HASH.matcher(name.substring(0, name.length() - 5)).matches()) {
-          try {
-            Metadata metadata = metadata(file);
+          try (var object = openObject(file);
+              var input = new DataInputStream(Channels.newInputStream(object))) {
+            Metadata metadata = readMetadata(input, object.size());
             if (metadata
                     .ownerScope()
                     .equals(Objects.requireNonNull(directory.getFileName()).toString())
