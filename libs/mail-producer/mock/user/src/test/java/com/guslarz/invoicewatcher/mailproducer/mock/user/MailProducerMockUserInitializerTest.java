@@ -1,8 +1,10 @@
 package com.guslarz.invoicewatcher.mailproducer.mock.user;
 
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.FolderConfig;
+import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.MailServer;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.entity.user.User;
 import com.guslarz.invoicewatcher.dao.userconfiguration.api.service.UserDaoService;
+import com.guslarz.invoicewatcher.mailconnector.api.mailcredentials.BasicAuthMailCredentials;
 import com.guslarz.invoicewatcher.secret.api.Secret;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -41,6 +43,25 @@ class MailProducerMockUserInitializerTest {
             password, List.of("INBOX", "Invoices")),
         userDaoService
     );
+  }
+
+  @Test
+  @DisplayName("USER-030: saves one mailbox with the configured server and credentials")
+  void savesConfiguredMailbox() {
+    // given
+    ArgumentCaptor<User> user = ArgumentCaptor.forClass(User.class);
+
+    // when
+    uut.run(new DefaultApplicationArguments());
+
+    // then
+    verify(userDaoService).upsertUserByName(user.capture());
+    assertThat(user.getValue().name()).isEqualTo("jan@example.com");
+    assertThat(user.getValue().scanConfigs()).singleElement().satisfies(mailbox -> {
+      assertThat(mailbox.server()).isEqualTo(new MailServer("imap.example.com", 993));
+      assertThat(mailbox.credentials())
+          .isEqualTo(new BasicAuthMailCredentials("jan@example.com", password));
+    });
   }
 
   @Test
