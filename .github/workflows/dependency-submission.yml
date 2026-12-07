@@ -9,7 +9,7 @@ on:
       - '.github/workflows/dependency-submission.yml'
       - '.github/workflows/docs.yml'
       - '.github/actions/**'
-      - '.run/files/**'
+      - 'config/local-stack/**'
       - 'config/local-tool-dependencies.json'
       - 'deployments/k8s-apps/**'
       - '**/Dockerfile'

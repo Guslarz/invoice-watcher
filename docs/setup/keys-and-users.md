@@ -14,9 +14,9 @@ Build it once:
 ./gradlew :apps:secret-helper-app:bootJar
 ```
 
-and run it with `java -jar apps/secret-helper-app/build/libs/secret-helper.jar <command>` (or use
-the `SecretHelperApp - …` run configurations in IntelliJ). It asks for every value on standard
-input, so keys and passwords do not end up in the shell history.
+Run it with `java -jar apps/secret-helper-app/build/libs/secret-helper.jar <command>`.
+It asks for every value on standard input, so keys and passwords do not end up in the
+shell history.
 
 | Command | What it does |
 |---------|--------------|

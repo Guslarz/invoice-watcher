@@ -53,11 +53,17 @@ val frontendBrowserCheck = tasks.register<BrowserContainerTask>("frontendBrowser
 }
 val frontendPort = providers.gradleProperty("frontendPort").orElse("4200")
 val frontendProxyConfig = providers.gradleProperty("frontendProxyConfig").orElse("proxy.json")
+val frontendServeArguments = frontendApplication.angularProject.zip(frontendPort) { project, port ->
+    listOf("exec", "ng", "serve", project, "--host", "127.0.0.1", "--port", port)
+}.zip(frontendProxyConfig) { arguments, proxy -> arguments + listOf("--proxy-config", proxy) }
 tasks.register<ManagedPnpmTask>("frontendServe") {
   dependsOn(":frontend:frontendUiBuild")
-  arguments.set(frontendApplication.angularProject.zip(frontendPort) { project, port ->
-    listOf("exec", "ng", "serve", project, "--host", "127.0.0.1", "--port", port)
-  }.zip(frontendProxyConfig) { arguments, proxy -> arguments + listOf("--proxy-config", proxy) })
+  arguments.set(frontendServeArguments)
+}
+tasks.register<ManagedPnpmTask>("localStackFrontend") {
+  dependsOn(":frontend:frontendUiBuild")
+  arguments.set(frontendServeArguments)
+  launchFile.set(layout.buildDirectory.file("local-stack/frontend.json"))
 }
 tasks.register<BrowserContainerTask>("frontendUpdateSnapshots") {
   dependsOn(frontendBuild, ":frontend:frontendCatalogueBuild")

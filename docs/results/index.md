@@ -62,10 +62,13 @@ for private object references and the separate evidence deadline.
 
 ### Watch the topic
 
-Locally, with Kafka from `.run/files/kafka.yml`:
+For a [local worktree stack](../setup/local.md#run-a-stack-per-worktree), point your Kafka
+console consumer at the Kafka endpoint shown by `python3 scripts/local-stack.py status`.
+
+With the [standalone local broker](../setup/local.md#run-the-mail-producer):
 
 ```shell
-docker compose -f .run/files/kafka.yml exec kafka \
+docker compose -p iw-local-kafka -f config/local-stack/kafka.yml exec kafka \
   /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
   --topic all-mails --from-beginning --property print.key=true
 ```
@@ -170,7 +173,7 @@ produces these results for October 2026:
 Read all three records from the local result topic:
 
 ```shell
-docker compose -f .run/files/kafka.yml exec kafka \
+docker compose -p iw-local-kafka -f config/local-stack/kafka.yml exec kafka \
   /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
   --topic accountant-mail.results --from-beginning --property print.key=true --max-messages 3
 ```

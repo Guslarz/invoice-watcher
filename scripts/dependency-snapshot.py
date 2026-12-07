@@ -28,6 +28,7 @@ IMAGE_DIGEST = re.compile(r"[a-zA-Z][a-zA-Z0-9+._-]*:[0-9a-fA-F]{32,}")
 HEX_SHA = re.compile(r"[0-9a-f]{40}")
 YAML_SUFFIXES = {".yaml", ".yml"}
 LOCAL_TOOL_MANIFEST = "config/local-tool-dependencies.json"
+LOCAL_KAFKA_COMPOSE = "config/local-stack/kafka.yml"
 PINNED_GITHUB_PACKAGE = re.compile(r"pkg:github/[a-z0-9_.-]+/[a-z0-9_.-]+@[0-9a-f]{40}")
 
 
@@ -159,9 +160,12 @@ def source_dependencies(paths, repository):
                         for purl in composite_actions(metadata):
                             yield source, purl, "direct", "development"
                 continue
-            elif path.suffix in YAML_SUFFIXES and source.startswith(("deployments/k8s-apps/", ".run/files/")):
+            elif source == LOCAL_KAFKA_COMPOSE:
                 images = manifest_images(yaml_documents(path))
-                scope = "development" if source.startswith(".run/") else "runtime"
+                scope = "development"
+            elif path.suffix in YAML_SUFFIXES and source.startswith("deployments/k8s-apps/"):
+                images = manifest_images(yaml_documents(path))
+                scope = "runtime"
             elif (path.name == "testcontainers-images.properties"
                   and "/src/testFixtures/resources/" in source):
                 images = TEST_FIXTURE_IMAGE.findall(path.read_text())

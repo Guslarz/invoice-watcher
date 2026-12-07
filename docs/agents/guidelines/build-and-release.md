@@ -85,5 +85,5 @@ The App setup and ruleset exception are documented in the one-time setup instruc
 - Shared JVM integration-container image pins and common options live in the test fixtures of
   `libs/testing/testcontainers`. Consume them through `testImplementation(testFixtures(...))` and
   keep lifecycle ownership in each test. Factories return fresh unstarted containers; no global
-  running singleton is shared. These pins are independent of local `.run/` and deployed runtime
+  running singleton is shared. These pins are independent of `config/local-stack/` and deployed runtime
   image settings, and fixtures must not enter application runtime dependencies.

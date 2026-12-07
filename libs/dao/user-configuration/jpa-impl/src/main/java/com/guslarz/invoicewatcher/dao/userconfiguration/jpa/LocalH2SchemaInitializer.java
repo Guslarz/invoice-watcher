@@ -9,6 +9,7 @@ import com.guslarz.invoicewatcher.dao.userconfiguration.jpa.entity.mailcredentia
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.sql.DriverManager;
 import java.util.Map;
+import java.util.regex.Pattern;
 import lombok.experimental.UtilityClass;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
@@ -17,19 +18,33 @@ import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 @UtilityClass
 public class LocalH2SchemaInitializer {
 
+  private static final Pattern LOCAL_URL = Pattern.compile(
+      "jdbc:h2:tcp://(?:localhost|127[.]0[.]0[.]1):([0-9]{1,5})/[^;?\\r\\n]+");
+
   // This initializer accepts only the loopback disposable H2 server, whose initial sa password is
   // empty.
   @SuppressFBWarnings(
       value = "DMI_EMPTY_DB_PASSWORD",
       justification = "Explicit initialization of loopback-only disposable H2")
   public static void main(String[] args) throws Exception {
-    if (args.length != 1 || !args[0].startsWith("jdbc:h2:tcp://localhost:9093/")) {
+    boolean ifEmpty = args.length == 2 && "--if-empty".equals(args[1]);
+    if (args.length != 1 && !ifEmpty) {
+      throw new IllegalArgumentException("Expected a JDBC URL and optional --if-empty");
+    }
+    var url = LOCAL_URL.matcher(args[0]);
+    if (!url.matches() || Integer.parseInt(url.group(1)) < 1
+        || Integer.parseInt(url.group(1)) > 65535) {
       throw new IllegalArgumentException("Only the loopback local H2 server is supported");
     }
-    try (var connection = DriverManager.getConnection(args[0], "sa", "");
+    // Keep the stack database open between initialization and the first application connection.
+    String jdbcUrl = ifEmpty ? args[0] + ";DB_CLOSE_DELAY=-1" : args[0];
+    try (var connection = DriverManager.getConnection(jdbcUrl, "sa", "");
         var tables =
             connection.getMetaData().getTables(null, "PUBLIC", "%", new String[] {"TABLE"})) {
       if (tables.next()) {
+        if (ifEmpty) {
+          return;
+        }
         throw new IllegalStateException("Refusing to initialize a database with existing tables");
       }
     }
@@ -38,7 +53,7 @@ public class LocalH2SchemaInitializer {
             .applySettings(
                 Map.of(
                     "jakarta.persistence.jdbc.url",
-                    args[0],
+                    jdbcUrl,
                     "jakarta.persistence.jdbc.user",
                     "sa",
                     "jakarta.persistence.jdbc.password",
@@ -50,7 +65,7 @@ public class LocalH2SchemaInitializer {
                     "hibernate.physical_naming_strategy",
                     "org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl",
                     "hibernate.implicit_naming_strategy",
-                    "org.springframework.boot.hibernate.SpringImplicitNamingStrategy"))
+                    JpaNamingStrategy.class.getName()))
             .build();
     try (var factory =
         new MetadataSources(registry)

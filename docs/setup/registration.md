@@ -52,7 +52,9 @@ and Gmail client. See [Google's consent setup](https://developers.google.com/wor
     https://register.<configured-domain>/login/oauth2/code/gmail
     ```
 
-   For local development, add both equivalents using `http://localhost:4200`. The backend handles
+   For local development, add both equivalents using the origin of your
+   [local frontend](local.md#run-a-stack-per-worktree), for example `http://localhost:9100`
+   for slot 9100 or `http://localhost:4200` for the manual launcher. The backend handles
    these callbacks through the Angular development proxy. Sign-in requests only identity scopes;
    connecting Gmail separately requests offline mail access. No browser client secret is needed.
 4. Copy the client ID. Encrypt the client secret using the same AES key as the applications with

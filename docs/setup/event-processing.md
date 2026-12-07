@@ -217,25 +217,26 @@ security or create ACLs.
 ## Prepare and verify topics
 
 The runtime does not create topics or change retention automatically. The following commands are
-for the accountant-mail stage. Start the broker as described in [local development](local.md)
-and inspect its `all-mails` topic before choosing partitions.
+for the accountant-mail stage and target the broker from the
+[manual local setup](local.md#run-the-mail-producer). Inspect its `all-mails` topic before
+choosing partitions.
 The example uses the local broker's single replica; a production design must select its own
 replication, backups and availability settings.
 
 ```shell
-docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
+docker compose -p iw-local-kafka -f config/local-stack/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
   --bootstrap-server localhost:9092 --create --if-not-exists \
   --topic accountant-mail.results --partitions 1 --replication-factor 1 \
   --config cleanup.policy=delete --config retention.ms=604800000 \
   --config retention.bytes=-1 --config max.message.bytes=1048588
 
-docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
+docker compose -p iw-local-kafka -f config/local-stack/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
   --bootstrap-server localhost:9092 --create --if-not-exists \
   --topic accountant-mail.quarantine --partitions 1 --replication-factor 1 \
   --config cleanup.policy=delete --config retention.ms=604800000 \
   --config retention.bytes=-1 --config max.message.bytes=4194304
 
-docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
+docker compose -p iw-local-kafka -f config/local-stack/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
   --bootstrap-server localhost:9092 --create --if-not-exists \
   --topic accountant-mail.replay --partitions 1 --replication-factor 1 \
   --config cleanup.policy=delete --config retention.ms=604800000 \
@@ -246,10 +247,10 @@ docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh
 and each topic's effective configuration; repeat these commands for the relevant topic names:
 
 ```shell
-docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
+docker compose -p iw-local-kafka -f config/local-stack/kafka.yml exec kafka /opt/kafka/bin/kafka-topics.sh \
   --bootstrap-server localhost:9092 --describe --topic all-mails
 
-docker compose -f .run/files/kafka.yml exec kafka /opt/kafka/bin/kafka-configs.sh \
+docker compose -p iw-local-kafka -f config/local-stack/kafka.yml exec kafka /opt/kafka/bin/kafka-configs.sh \
   --bootstrap-server localhost:9092 --entity-type topics \
   --entity-name accountant-mail.quarantine --describe --all
 ```

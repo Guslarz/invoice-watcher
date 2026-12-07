@@ -12,6 +12,12 @@ dependencies {
   implementation(versionCatalogs.named("libs").findLibrary("spring-boot-starter").get())
 }
 
+tasks.register<Sync>("localStackJar") {
+  from(tasks.named("bootJar"))
+  into(layout.buildDirectory.dir("local-stack"))
+  rename { "app.jar" }
+}
+
 configurations.consumable("dockerImageResource") {
   attributes {
     attribute(

@@ -17,6 +17,7 @@ checked against them, and user pages explain the same behavior in their own word
 | [SPEC-SECRET](secret-encryption.md) | Secret encryption — mailbox passwords and the `secret-helper` tool | implemented |
 | [SPEC-DEPLOY](deployment.md) | Deployment — creating an environment and running the application on GKE | implemented |
 | [SPEC-RELEASE](build-and-release.md) | Build and release — checks, snapshot images and releases | implemented |
+| [SPEC-LOCAL-DEV](local-development.md) | Local development stack and port slots | implemented |
 | [SPEC-WORKTREE](worktrees.md) | Developer worktrees — shared local backend configuration | implemented |
 
 | [SPEC-ORCA-WORKER](orca-workers.md) | Orca-hosted repository workers | implemented |

@@ -105,6 +105,19 @@ FROM scratch
         self.assertTrue(any(purl.startswith("pkg:githubactions/actions/setup-java@")
                             for purl in dependencies[".github/actions/setup-gradle/action.yml"]))
 
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "requires the docs Python environment")
+    def test_RELEASE_008_local_kafka_pin_and_review_path(self):
+        compose = Path("config/local-stack/kafka.yml")
+        overlay = compose.with_name("kafka-local-stack.yml")
+        image = snapshot.yaml_documents(compose)[0]["services"]["kafka"]["image"]
+        self.assertEqual(set(snapshot.source_dependencies([compose, overlay], "owner/repo")), {
+            (compose.as_posix(), snapshot.docker_purl(image), "direct", "development"),
+        })
+        workflow = Path(".github/workflows/dependency-submission.yml")
+        # PyYAML's YAML 1.1 rules parse the unquoted workflow key 'on' as True.
+        triggers = snapshot.yaml_documents(workflow)[0][True]
+        self.assertIn("config/local-stack/**", triggers["pull_request"]["paths"])
+
     def test_release_008_local_tool_commit_is_a_direct_development_dependency(self):
         source = Path(snapshot.LOCAL_TOOL_MANIFEST)
         ponytail = "pkg:github/dietrichgebert/ponytail@7801d061243d7b753bad0e0b3c057cd250b11755"
