@@ -1,0 +1,20 @@
+services:
+  kafka:
+    ports: !override
+      - "127.0.0.1:${IW_LOCAL_KAFKA_PORT:?select a local stack slot}:19094"
+    environment:
+      KAFKA_LISTENERS: PLAINTEXT://:9092,EXTERNAL://:19094,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://127.0.0.1:${IW_LOCAL_KAFKA_PORT}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    deploy:
+      resources:
+        limits:
+          memory: "768m"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+volumes:
+  kafka-data:

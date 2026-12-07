@@ -1,8 +1,51 @@
 # Local development
 
-No cloud account is needed: locally the mail producer stores users in H2, captures PDF evidence
-in a private directory with a persistent H2 capture ledger, publishes to a Kafka container and
-scans a real mailbox of your choice.
+Run the development stack from your checkout with the CLI below. The stand-alone mail producer
+instructions also cover running against a configured mailbox without the registration UI.
+
+## Run a stack per worktree
+
+On Linux, use the local stack command with Python 3.9 or newer, Java 25, and a local Docker
+daemon with Docker Compose 2.24.4 or newer. Gradle installs the project's pinned frontend tools.
+Set the same AES key and [Google OAuth client settings](registration.md#configure-google-once)
+in each app's ignored `src/main/resources/application-local.yml`. The stack supplies the local
+database, Kafka and HTTP settings. Put checkout-specific overrides in
+`.gradle/local-stack/backend.yml` and `.gradle/local-stack/producer.yml`.
+If the shared producer configuration enables a mock mailbox, set
+`invoice-watcher.mail-producer.mock.user.enabled` to `false` in the producer override
+before starting a stack for registration.
+
+```shell
+python3 scripts/local-stack.py up --slot 9100
+python3 scripts/local-stack.py status
+python3 scripts/local-stack.py logs backend
+python3 scripts/local-stack.py down
+```
+
+The slot starts are 9000, 9100, 9200, 9300, 9400 and 9500. Omit `--slot` to reuse the
+checkout's active slot or take the available slot with the lowest starting port. A slot's
+six consecutive ports use these fixed offsets.
+
+| Offset from the slot start | Service |
+|---|---|
+| 0 | Frontend and public origin |
+| 1 | Registration backend and its Actuator endpoints |
+| 2 | Mail producer and its Actuator endpoints |
+| 3 | Kafka |
+| 4 | H2 |
+| 5 | Registration backend JVM debugger |
+
+Open the frontend at `http://localhost:9100` for the example above. Use the same origin for
+both [local Google callback URLs](registration.md#configure-google-once). For a stable callback
+URL, pass the same slot start on subsequent launches. Add `--debug` to `up` and attach IntelliJ
+Remote JVM Debug to `localhost:9105` for the example slot.
+
+Each checkout owns a Compose project and Kafka volume, and keeps H2 data, attachment data and
+logs under `.gradle/local-stack/`. `down` releases the slot and retains the data. Use a separate
+browser profile for each registration stack because cookies are shared across ports on the
+same host. Use distinct mailboxes for simultaneous scanning. Run `down` before removing a
+checkout. If startup reports incomplete cleanup, inspect `status` and the logs, then retry
+`down` from the owning checkout.
 
 ## Build and verify
 
@@ -21,9 +64,10 @@ with `scripts/worktree.sh new <type>/<slug>`, existing ignored `application-loca
 linked from master into matching `apps/*/src/main/resources` directories. This also applies to
 Claude Code's worktree-creation hook; Codex and OpenCode use the explicit script.
 
-Prepare the producer and registration backend files in master using the setup instructions
-below. Future backend applications participate automatically when their master resource directory
-contains an ignored `application-local.yml` and the new checkout has the matching directory.
+Prepare the producer and registration backend files in master using the
+[stack setup](#run-a-stack-per-worktree). Future backend applications participate automatically
+when their master resource directory contains an ignored `application-local.yml` and the new
+checkout has the matching directory.
 The script skips missing files or an absent master checkout, and preserves any existing destination,
 including symbolic links. It does not generate configuration or credentials.
 
@@ -159,74 +203,13 @@ because a reply was lost. Status displays ownership and handoff checkpoints. Dev
 workers include their displayed owner generation on lifecycle updates; old owners cannot update
 a replacement. Existing backend-native workers retain their recorded native sessions.
 
-### Shared services and parallel work
-
-Keep one running registration/producer stack by default, with parallel editing and builds in
-other checkouts. Start Kafka from one designated checkout using the command below. Its host
-port is 9092; its controller listener stays inside Docker, leaving host port 9093 for H2.
-Run the H2 server and initialize its empty disposable database from one designated checkout.
-That checkout owns `libs/dao/user-configuration/jpa-impl/build/local-h2` (the module's build
-output); do not clean or remove it while using its data. Other checkouts connect to the same
-H2 server. Kafka's container lifecycle belongs to its designated checkout too: do not run a
-second Compose project against the same host port.
-
-Build outputs, project `.gradle`, frontend `node_modules` and `.venv-docs` stay private to each
-checkout. Gradle manages its user-level dependency cache and locking; do not link build or
-installation directories between checkouts.
-
-For an explicitly separate runtime stack, allocate its own ports and separate mailbox/user
-configuration before starting another producer. Sharing credentials and a database does not
-coordinate scans: two producers can scan the same mailbox concurrently. Preserve the shared
-configuration sources; use dedicated ignored local configuration in the second checkout.
-Separate scans need distinct mailboxes and persistence, with matching backend/producer DAO and
-AES settings within that stack. HTTP port overrides alone do not isolate scanning.
-
-For example, after preparing that independent configuration, start its backend and producer
-in separate terminals:
-
-```shell
-./gradlew :apps:user-registration-backend-app:bootRun --args='--spring.profiles.active=local --server.port=8180 --invoice-watcher.user-registration.public-base-url=http://localhost:4300 --invoice-watcher.user-registration.secure-cookies=false'
-./gradlew :apps:mail-producer-app:bootRun --args='--spring.profiles.active=local --server.port=8181'
-```
-
-Prepare a private frontend proxy file targeting the second backend:
-
-```shell
-mkdir -p frontend/build
-python3 - <<'PYPROXY'
-import json
-from pathlib import Path
-proxy = json.loads(Path("frontend/proxy.json").read_text())
-for route in proxy.values():
-    route["target"] = "http://127.0.0.1:8180"
-Path("frontend/build/proxy-secondary.json").write_text(json.dumps(proxy, indent=2) + "\n")
-PYPROXY
-./gradlew :apps:user-registration-frontend-app:frontendServe -PfrontendPort=4300 -PfrontendProxyConfig=build/proxy-secondary.json
-```
-
-These Gradle properties override only the development server; their defaults are port 4200
-and `proxy.json`. Following [Google client setup](registration.md#configure-google-once), register
-both callbacks on the second stack's public frontend origin:
-
-```text
-http://localhost:4300/login/oauth2/code/google
-http://localhost:4300/login/oauth2/code/gmail
-```
-
-The frontend proxy forwards both callbacks to the backend on port 8180.
-Use the same hostname consistently, and avoid logging into both stacks in the same browser
-profile: cookies are shared across ports on the same host. Setup never changes OAuth settings.
-For another docs preview, use `.venv-docs/bin/zensical serve --dev-addr 127.0.0.1:8001` after
-verification has prepared its virtualenv.
-
 ## Run the mail producer
 
-1. Start Kafka. Its broker settings and image pin live in `.run/files/kafka.yml`;
-   its independent topic policy lives in `.run/files/prepare-kafka-topics.sh`.
-   These are local stack configuration files, maintained separately from deployment installations.
+1. Start the standalone Kafka broker on port 9092. Its Compose file, image pin and topic policy
+   are in `config/local-stack/`.
 
     ```shell
-    docker compose -f .run/files/kafka.yml up -d
+    docker compose -p iw-local-kafka -f config/local-stack/kafka.yml up -d
     ```
 
    Then [prepare the local application topic](#preparing-application-topics-and-attachment-storage)
@@ -307,8 +290,7 @@ verification has prepared its virtualenv.
    with private permissions, exclusive process locking and atomic hard links. See
    [attachment operation](mail-attachments.md#local-operation) for cleanup and reset behavior.
 
-4. Run the `local` configuration in IntelliJ (it starts Kafka and `MailProducerApp` with the
-   `local` profile), or from the command line:
+4. Run the mail producer with the `local` profile:
 
     ```shell
     ./gradlew :apps:mail-producer-app:bootRun --args=--spring.profiles.active=local
@@ -316,12 +298,17 @@ verification has prepared its virtualenv.
 
 5. Watch the events — see [In action](../results/index.md#watch-the-topic).
 
+Stop the standalone broker with `docker compose -p iw-local-kafka -f config/local-stack/kafka.yml down`.
+
 To try Firestore instead of H2, run the Datastore emulator and set
 `invoice-watcher.user-configuration.dao.mode: firestore` with
 [`dao.firestore.host`](../reference/configuration.md#invoice-watcher-user-configuration-dao-firestore)
 pointing at it.
 
 ## Run registration and the producer together
+
+The [stack CLI](#run-a-stack-per-worktree) starts all services. Use the commands below
+to run the applications individually against the same local database.
 
 Gradle downloads and uses the pinned Node LTS, pnpm, frontend packages and Playwright Docker image. Global Node
 or pnpm installations are not required. Backend integration tests use Testcontainers to start a
@@ -386,14 +373,7 @@ The shared UI library and local catalogue are described in the frontend README. 
 includes their compilation and browser checks. Toolchain and container-image downloads are automatic.
 CI uses the same Gradle build and browser container. Review visual baseline changes before accepting them.
 
-## Run registration in IntelliJ IDEA
-
-Reload the Gradle project, use Java 25 for the project and Gradle JVM, and select the shared
-**registration** compound configuration from the Run/Debug menu. It starts
-**UserRegistrationBackendApp** with the `local` profile on port 8080 and **registration-frontend**
-using Gradle's managed Node/pnpm toolchain. Open `http://localhost:4200` after both have started.
-Use Debug for backend breakpoints; frontend development continues through the Angular server.
-The backend runner sets the local public URL and disables secure cookies for local HTTP.
+## IntelliJ YAML inspection
 
 The Google client secret is a scalar at `invoice-watcher.oauth.google.client-secret`, alongside
 `client-id`. Source configuration metadata supplies IntelliJ's key resolution while the runtime
@@ -413,18 +393,6 @@ secret key resolves while an invalid control key stays flagged, and saves its re
 `build/intellij-secret-metadata/`. It uses separate IDE state and does not read local YAML or
 change an open project. IntelliJ with Spring support must be installed at the supplied path.
 
-First supply the backend's ignored `application-local.yml` with the DAO, AES and Google client
-settings described above and configure the Google localhost callback URLs. The shared runner
-files contain no credentials. For the shared H2 setup, start **registration-h2** separately and
-run **registration-h2-initialize** once against its empty disposable database. Keep the server
-running before starting the compound; initialization refuses existing tables, so it is not a
-before-launch step. The compound starts its children concurrently and does not start or reset a
-database. For another persistence setup, prepare that database instead.
-
-The frontend runner compiles the shared UI before serving Angular and does not install browser-test
-OS packages. Kafka and the producer are unnecessary for managing registration; start them
-separately when testing actual scanning, with the producer on port 8081 as described above.
-
 ## Documentation site
 
 `scripts/verify.sh` installs the pinned site generator (Zensical) into `.venv-docs/` in the
@@ -437,7 +405,8 @@ scripts/verify.sh
 .venv-docs/bin/zensical serve
 ```
 
-In IntelliJ, the `docs` run configuration starts the same preview at http://localhost:8000/invoice-watcher/.
+Open the preview at `http://localhost:8000/invoice-watcher/`. To run a second preview, pass
+`--dev-addr 127.0.0.1:8001` to `zensical serve`.
 
 ## How we work
 
@@ -454,15 +423,17 @@ There is no standalone replay helper or recognition application to start yet.
 
 ## Preparing application topics and attachment storage
 
-Before starting the producer, run the idempotent topic preparation command after the broker is up:
+For the standalone broker, run the idempotent topic preparation command before starting the
+producer. The stack CLI runs this step during startup:
 
 ```shell
-docker compose -f .run/files/kafka.yml run --rm kafka-topics
+docker compose -p iw-local-kafka -f config/local-stack/kafka.yml exec -T \
+  -e KAFKA_BOOTSTRAP_SERVERS=localhost:9092 kafka /bin/bash -s \
+  < config/local-stack/prepare-kafka-topics.sh
 ```
 
-The local-owned setup script explicitly configures all-mails for seven-day retention and
-reconciles an existing local topic. Local broker settings and topic policy are edited under
-`.run/files/`; installation generation writes deployment configuration separately.
+The local topic policy configures `all-mails` for seven-day retention and reconciles an
+existing local topic. Deployment configuration comes from the installation generator.
 Automatic topic creation is disabled. Configure filesystem storage and its independent JPA capture
 DAO using the complete local example above. Cloud and emulator alternatives are described in
 [mail attachment evidence](mail-attachments.md). No new recognition topics or consumers are started by this preparation.

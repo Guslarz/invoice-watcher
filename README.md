@@ -12,12 +12,17 @@ so invoices can be picked up and processed automatically.
 
 ## Quick start
 
+Start the full local stack after preparing its [local configuration](docs/setup/local.md#run-a-stack-per-worktree).
+
+```shell
+python3 scripts/local-stack.py up
+```
+
+Build and verify the project with Gradle.
+
 ```shell
 ./gradlew build analyze
 ```
-
-Local run configurations for IntelliJ are in `.run/` — see
-[Local development](docs/setup/local.md).
 
 ## Contributing
 

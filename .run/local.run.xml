@@ -1,7 +1,0 @@
-<component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="local" type="CompoundRunConfigurationType">
-    <toRun name="kafka" type="docker-deploy" />
-    <toRun name="MailProducerApp" type="SpringBootApplicationConfigurationType" />
-    <method v="2" />
-  </configuration>
-</component>

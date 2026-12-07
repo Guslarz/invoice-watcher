@@ -18,19 +18,20 @@ class InstallationTest(unittest.TestCase):
     def setUp(self):
         self.current = json.loads((ROOT / "deployments/installations/dev.json").read_text())
 
-    def test_local_kafka_is_independent_of_deployed_installation_inputs(self):
-        compose = (ROOT / ".run/files/kafka.yml").read_text()
-        bootstrap = ROOT / ".run/files/prepare-kafka-topics.sh"
+    def test_LOCAL_DEV_008_local_kafka_is_independent_of_deployed_installation_inputs(self):
+        compose = (ROOT / "config/local-stack/kafka.yml").read_text()
+        bootstrap = ROOT / "config/local-stack/prepare-kafka-topics.sh"
+        self.assertFalse((ROOT / ".run").exists())
         self.assertNotIn("deployments/", compose)
         self.assertNotIn("env_file:", compose)
         self.assertIn("./prepare-kafka-topics.sh:/policy/prepare-topics.sh:ro", compose)
         self.assertIn("KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092", compose)
         self.assertTrue(bootstrap.is_file())
         self.assertNotIn("deployments/", bootstrap.read_text())
-        self.assertFalse(any(path.startswith(".run/")
+        self.assertFalse(any(path.startswith("config/local-stack/")
                              for path in installation.generate(self.current)))
         deployment_checks = (ROOT / "scripts/check-deployments.sh").read_text()
-        self.assertNotIn(".run/files/kafka.yml", deployment_checks)
+        self.assertNotIn("config/local-stack/kafka.yml", deployment_checks)
 
     def test_EVENT_014_ATTACHMENT_008_topic_and_blob_windows_are_explicit(self):
         outputs = installation.generate(self.current)
