@@ -78,6 +78,31 @@ kubectl -n invoice-watcher-dev exec -it kafka-0 -- \
   --topic all-mails --from-beginning --property print.key=true
 ```
 
+## Alert24 payment evidence
+
+An excerpt of a synthetic `payment.evidence.recognized` version 1 result, under the original
+mailbox owner's Kafka key. The surrounding result payload supplies the source reference and
+processing version.
+
+```json
+{
+  "reportedState": "BOOKED",
+  "amount": 1234.56,
+  "currency": "PLN",
+  "operationDate": "2026-11-01",
+  "bookingDate": "2026-11-02",
+  "recipientName": "Przykładowy Odbiorca",
+  "paymentTitle": "FV/2026/42",
+  "notificationId": "-1234567890",
+  "extractionConfidence": "HIGH",
+  "sourceTrust": "UNVERIFIED",
+  "transferIdentityStatus": "REVIEW_REQUIRED"
+}
+```
+
+The alert reports a booked debit. The source remains unverified, and associating the alert with
+another report of the same transfer requires review.
+
 ## What a scan logs
 
 Every unit of work is bracketed with `>` (start) and `<` (end). A scan of one user with one

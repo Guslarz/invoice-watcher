@@ -18,8 +18,8 @@ establish that the initiative's goals have been met.
 - Message bodies are read according to MAIL-030–032 in the
   [mail-scanning spec](../../specs/mail-scanning.md); PDF attachment evidence is captured separately without parsing.
 - The local accountant-mail processor recognizes PIT, VAT and ZUS obligations from one monthly
-  HTML template. Invoice recognition, transfer recognition, matching and payment-status storage
-  remain pending.
+  HTML template. The Alert24 processor recognizes the booked-debit variant as evidence from
+  an unverified source. Invoice recognition, matching and payment-status storage remain pending.
 
 ## Selected direction
 
@@ -183,8 +183,9 @@ trust independently of extraction confidence and not by sender-address match alo
 pending-to-executed notifications do not create additional transfers; unknown/partial payment fields
 produce reviewable records, not fabricated values.
 
-**Depends on:** Stage 0 and relevant content/attachment prerequisites. **Tracking:**
-[`payment-recognition-pipeline.md`](payment-recognition-pipeline.md).
+**Progress:** Erste Alert24 booked-debit evidence is implemented. The remaining work covers
+[authenticated alerts and transfer correlation](payment-recognition-authenticated-alerts.md) and
+[private PDF evidence](payment-recognition-pdf-evidence.md).
 
 ### Stage 3 — Matching and status projection
 
@@ -212,6 +213,11 @@ transfers do not increase paid totals; reversals reopen the affected balance.
 **Possible deliverables:** review UI/workflow, stronger confirmation sources, reporting/query APIs,
 retention and access controls for sensitive extracted data, alerting/runbooks, and performance/cost
 tuning. Specific scope requires separate plans/specs.
+
+### Final stage — Practical verification
+
+[Verify the integrated workflow](verify-event-processing-end-to-end.md) after the remaining
+event-processing work is complete.
 
 ## Cross-cutting concerns
 
@@ -253,4 +259,3 @@ tuning. Specific scope requires separate plans/specs.
 - **Partial/unmatched/ambiguous handling:** see "Evidence, matching and status handling" and
   ADR-0012.
 - **Prerequisites, stages and acceptance goals:** see "Prerequisites" and "Stages".
-- **No implementation changes in this change:** this roadmap, ADRs and linked backlog notes only.
