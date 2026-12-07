@@ -9,6 +9,7 @@ and `libs/` that contains a `build.gradle.kts`.
 |---|---|---|
 | `:apps:accountant-mail-processor-app` | `apps/accountant-mail-processor-app` | Spring Boot application that recognizes monthly obligations in accountant mail. |
 | `:apps:mail-producer-app` | `apps/mail-producer-app` | Spring Boot application that scans mailboxes on a schedule and publishes their messages as events. |
+| `:apps:payment-recognition-app` | `apps/payment-recognition-app` | Spring Boot application that recognizes Alert24 payment evidence. |
 | `:apps:secret-helper-app` | `apps/secret-helper-app` | Command-line tool that generates AES keys and encrypts and decrypts secrets. |
 | `:apps:user-registration-backend-app` | `apps/user-registration-backend-app` | Registration backend with Google sign-in and Gmail OAuth. |
 | `:apps:user-registration-frontend-app` | `apps/user-registration-frontend-app` | Angular registration frontend consuming the shared component and design-token library. |
@@ -45,6 +46,8 @@ and `libs/` that contains a `build.gradle.kts`.
 | `:libs:mail-producer-task` | `libs/mail-producer/task` | Scan task: reads users, scans their folders and publishes new messages. |
 | `:libs:oauth-google-api` | `libs/oauth/google/api` | Google OAuth token, revocation and client credential contracts. |
 | `:libs:oauth-google-impl` | `libs/oauth/google/impl` | Google OAuth grant refresh and revocation with bounded network requests. |
+| `:libs:payment-recognition-api` | `libs/payment-recognition/api` | Versioned evidence model for reported bank transfers. |
+| `:libs:payment-recognition-impl` | `libs/payment-recognition/impl` | Email event processor for Erste Alert24 payment evidence. |
 | `:libs:secret-aes` | `libs/secret/aes` | AES-GCM implementation of secrets, decrypted only when used. |
 | `:libs:secret-api` | `libs/secret/api` | Secret value interface and factory. |
 | `:libs:testing-testcontainers` | `libs/testing/testcontainers` | Test-only container image pins and isolated Kafka and Datastore fixtures. |
@@ -70,6 +73,7 @@ flowchart TB
   subgraph apps
     apps_accountant_mail_processor_app["accountant-mail-processor-app"]
     apps_mail_producer_app["mail-producer-app"]
+    apps_payment_recognition_app["payment-recognition-app"]
     apps_secret_helper_app["secret-helper-app"]
     apps_user_registration_backend_app["user-registration-backend-app"]
     apps_user_registration_frontend_app["user-registration-frontend-app"]
@@ -93,6 +97,7 @@ flowchart TB
     libs_mail_producer_scheduler_impl["mail-producer-scheduler-impl"]
     libs_mail_producer_task["mail-producer-task"]
     libs_oauth_google_impl["oauth-google-impl"]
+    libs_payment_recognition_impl["payment-recognition-impl"]
     libs_secret_aes["secret-aes"]
     libs_testing_testcontainers["testing-testcontainers"]
     libs_user_registration_impl["user-registration-impl"]
@@ -110,6 +115,7 @@ flowchart TB
     libs_mail_connector_api["mail-connector-api"]
     libs_mail_producer_scheduler_api["mail-producer-scheduler-api"]
     libs_oauth_google_api["oauth-google-api"]
+    libs_payment_recognition_api["payment-recognition-api"]
     libs_secret_api["secret-api"]
     libs_user_registration_api["user-registration-api"]
   end
@@ -135,6 +141,11 @@ flowchart TB
   apps_mail_producer_app --> libs_mail_producer_task
   apps_mail_producer_app --> libs_oauth_google_impl
   apps_mail_producer_app --> libs_secret_aes
+  apps_payment_recognition_app --> libs_dao_event_processing_firestore_impl
+  apps_payment_recognition_app --> libs_dao_event_processing_jpa_impl
+  apps_payment_recognition_app --> libs_event_processor_impl
+  apps_payment_recognition_app --> libs_event_processor_kafka_impl
+  apps_payment_recognition_app --> libs_payment_recognition_impl
   apps_secret_helper_app --> libs_util_aes
   apps_user_registration_backend_app --> libs_dao_user_configuration_firestore_impl
   apps_user_registration_backend_app --> libs_dao_user_configuration_jpa_impl
@@ -182,6 +193,8 @@ flowchart TB
   libs_mail_producer_task --> libs_mail_producer_scheduler_api
   libs_oauth_google_api --> libs_dao_user_configuration_api
   libs_oauth_google_impl --> libs_oauth_google_api
+  libs_payment_recognition_impl --> libs_event_processor_api
+  libs_payment_recognition_impl --> libs_payment_recognition_api
   libs_secret_aes --> libs_secret_api
   libs_secret_aes --> libs_util_aes
   libs_user_registration_impl --> libs_oauth_google_api

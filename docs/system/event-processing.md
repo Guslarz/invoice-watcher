@@ -49,6 +49,20 @@ is running. A running listener may be idle, awaiting assignment or paused for re
 controls Kafka consumption independently of probe status. Liveness reports application availability
 without querying Kafka or persistence.
 
+## Payment evidence from Alert24
+
+The payment-recognition processor reads the Polish HTML alert from Erste Bank Polska that
+reports a booked outgoing transfer. It records the amount and currency, dates of the operation
+and booking, and the reported accounts, recipient and payment title when present. It omits the
+balance and parses the supplied body without opening links or attachments. Recognizable alerts
+with missing or conflicting required fields yield evidence for review.
+
+Extraction confidence describes how reliably the fields were read. Every Alert24 result has
+unverified source trust and cannot by itself support automatic paid status. The message identifier
+from the alert is retained as a notification reference. Each mail occurrence has a separate
+evidence ID, stable across reprocessing. Separately received alerts require review before they
+can be associated with the same transfer. See [configuration and automated verification](../setup/event-processing.md#alert24-payment-recognition).
+
 ## Durable recovery
 
 Processing state is accessed through a DAO API. Firestore in Datastore mode and JPA both keep processing state separate from user configuration.

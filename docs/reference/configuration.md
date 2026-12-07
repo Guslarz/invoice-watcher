@@ -55,7 +55,7 @@ Modules: `:libs:attachment-storage-gcs-impl`.
 
 ## `invoice-watcher.event-processing.dao` { #invoice-watcher-event-processing-dao }
 
-Modules: `:apps:accountant-mail-processor-app`, `:libs:dao-event-processing-api`.
+Modules: `:apps:accountant-mail-processor-app`, `:apps:payment-recognition-app`, `:libs:dao-event-processing-api`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
@@ -97,7 +97,7 @@ Modules: `:libs:dao-event-processing-jpa-impl`.
 
 ## `invoice-watcher.event-processor` { #invoice-watcher-event-processor }
 
-Modules: `:apps:accountant-mail-processor-app`, `:libs:event-processor-api`.
+Modules: `:apps:accountant-mail-processor-app`, `:apps:payment-recognition-app`, `:libs:event-processor-api`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
@@ -139,7 +139,7 @@ Modules: `:libs:event-processor-kafka-impl`.
 
 ## `invoice-watcher.event-producer` { #invoice-watcher-event-producer }
 
-Modules: `:apps:accountant-mail-processor-app`, `:apps:mail-producer-app`, `:libs:event-producer-api`.
+Modules: `:apps:accountant-mail-processor-app`, `:apps:mail-producer-app`, `:apps:payment-recognition-app`, `:libs:event-producer-api`.
 
 | Property | Type | Default | Suggested values | Description |
 |---|---|---|---|---|
@@ -261,6 +261,17 @@ Modules: `:apps:mail-producer-app`, `:apps:user-registration-backend-app`, `:lib
 |---|---|---|---|---|
 | `invoice-watcher.oauth.google.client-id`<br>`INVOICE_WATCHER_OAUTH_GOOGLE_CLIENT_ID` | `String` |  |  | Required. Google web OAuth client identifier. |
 | `invoice-watcher.oauth.google.client-secret`<br>`INVOICE_WATCHER_OAUTH_GOOGLE_CLIENT_SECRET` | `String` |  |  | Required. Google web OAuth client secret, provided outside version control. |
+
+## `invoice-watcher.payment-recognition` { #invoice-watcher-payment-recognition }
+
+Modules: `:apps:payment-recognition-app`, `:libs:payment-recognition-impl`.
+
+| Property | Type | Default | Suggested values | Description |
+|---|---|---|---|---|
+| `invoice-watcher.payment-recognition.input-topic`<br>`INVOICE_WATCHER_PAYMENT_RECOGNITION_INPUT_TOPIC` | `String` |  |  | Required. Topic containing ingested mail events. |
+| `invoice-watcher.payment-recognition.quarantine-topic`<br>`INVOICE_WATCHER_PAYMENT_RECOGNITION_QUARANTINE_TOPIC` | `String` |  |  | Required. Topic for processing failures requiring operational recovery. |
+| `invoice-watcher.payment-recognition.replay-topic`<br>`INVOICE_WATCHER_PAYMENT_RECOGNITION_REPLAY_TOPIC` | `String` |  |  | Required. Topic for isolated authorized replay deliveries. |
+| `invoice-watcher.payment-recognition.result-topic`<br>`INVOICE_WATCHER_PAYMENT_RECOGNITION_RESULT_TOPIC` | `String` |  |  | Required. Topic for recognized payment evidence and review results. |
 
 ## `invoice-watcher.secret.aes` { #invoice-watcher-secret-aes }
 

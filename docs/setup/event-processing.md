@@ -103,6 +103,29 @@ A healthy probe returns HTTP 200 and `{"status":"UP"}`. Readiness returns HTTP 5
 probe response contains only the status. Use the processor's logs and metrics to investigate
 dependency failures or work awaiting retry.
 
+## Alert24 payment recognition
+
+`PaymentRecognitionApp` composes the Alert24 stage with Kafka and the selected processing DAO.
+Set the [payment-recognition topic properties](../reference/configuration.md#invoice-watcher-payment-recognition)
+to the mail input, recognition output, quarantine and replay topics. The application subscribes
+to the input and replay topics with its own consumer group. Prepare all four topics with explicit
+retention and capacity as described below. The defaults expect seven-day retention. Result and
+quarantine data require protected broker and persistence access when using real mail.
+
+The management HTTP listener defaults to port 8083. Liveness covers the application process.
+Readiness also requires a running Kafka listener. A paused or idle listener can be ready because
+the processor manages consumption independently of the probe.
+
+To run the automated checks, use:
+
+```bash
+./gradlew :libs:payment-recognition-impl:test :apps:payment-recognition-app:test
+```
+
+The tests use synthetic mail and create a disposable Kafka broker and a temporary H2 store.
+They exercise evidence publication, duplicate suppression across replay and restart, and readiness.
+These automated checks require Docker for Testcontainers. Practical verification of the full mail-to-status flow is a later milestone.
+
 ## Exercise the foundation locally
 
 1. Install Java 25 and make Docker available as described in [local development](local.md).

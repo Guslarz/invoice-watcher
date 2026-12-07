@@ -5,7 +5,7 @@ area: events
 added: 2026-11-11
 status: later
 size: L
-blocked-by: [event-processing/invoice-recognition-pipeline, event-processing/payment-recognition-pipeline]
+blocked-by: [event-processing/invoice-recognition-pipeline, event-processing/payment-recognition-authenticated-alerts]
 ---
 
 Stage 3 in the [initiative roadmap](README.md) (ADR-0011, ADR-0012). Implement stateful

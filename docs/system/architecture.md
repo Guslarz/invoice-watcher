@@ -125,8 +125,9 @@ that checkout; ArgoCD uses the revision committed there. No extra deployment pac
 
 The [shared processor foundation](event-processing.md) supplies durable processing state,
 retry/quarantine handling, recoverable result publication and a replay service. It starts no
-consumer without a declared application stage. Recognition and matching applications remain
-future work; they are not additional deployed services in the diagram above.
+consumer without a declared application stage. The accountant-mail and Alert24 payment processors
+use this foundation independently. Alert24 recognition publishes evidence for later matching.
+Both processors are outside the deployed services shown above.
 
 ## Attachment evidence
 

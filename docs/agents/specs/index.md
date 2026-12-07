@@ -8,6 +8,7 @@ checked against them, and user pages explain the same behavior in their own word
 |------|------------|--------|
 | [SPEC-MAIL](mail-scanning.md) | Mail scanning — which mailboxes and messages are read, and when | implemented, with gaps |
 | [SPEC-ACCOUNTANT-MAIL](accountant-mail.md) | Monthly obligations from accountant mail | implemented |
+| [SPEC-PAYMENT-RECOGNITION](payment-recognition.md) | Payment evidence from Alert24 | implemented |
 | [SPEC-PROCESSOR](event-processing.md) | Shared processor operations and recovery | implemented |
 | [SPEC-ATTACHMENT](mail-attachments.md) | Private PDF evidence, duplicate reuse and expiry | implemented |
 | [SPEC-EVENT](event-publishing.md) | Event publishing — what is sent to Kafka for each message | implemented |
