@@ -16,9 +16,6 @@ into independently reviewable changes during planning; coordinate overlapping pr
   specs proposed in plans. Remove drafting residue such as the clause-ID reminder in the
   implemented build-and-release spec. The audit's basic scan found no missing Markdown file
   targets.
-- Align final report status with worker lifecycle. Protocol implement requires `done | blocked`
-  even though ordinary stops are awaiting commit review or merge. Use lifecycle phases or
-  distinguish report outcome from lifecycle explicitly; waiting for approval is normal.
 - Record verification evidence against the reviewed revision, including uncommitted changes,
   commands, outcomes and skips. Current lifecycle detail is free text and can outlive the diff it
   describes. Define when changed scope requires renewed review or verification, keeping human
