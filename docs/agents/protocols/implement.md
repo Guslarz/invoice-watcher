@@ -35,14 +35,20 @@ Output: a pull request to `master` containing spec, code, tests and docs — and
    After PR creation, set `awaiting-merge` with `--pr <PR-URL>`; prune reconciles the merge with
    `gh` without another worker turn. Set `blocked --detail <reason>` for an interruption, never
    `done` merely because a model turn ends. See Protocol parallel for the lifecycle contract.
-8. Report with this block:
+8. Use the report below when pausing for commit review, after opening the PR, or when a blocker
+   prevents further progress. A registered worker reports the phase recorded through the
+   worker launcher. An unregistered session uses the label for the same workflow stage.
 
-```
-STATUS: <done | blocked>
-BRANCH / PR: <branch> / <url>
-SPEC TRACEABILITY:
-  <CLAUSE-ID> -> <TestClass#method>
-DOCS UPDATED: <paths>
-VERIFY: <pass | fail + summary>
-DEVIATIONS FROM PLAN: <none | list>
-```
+   - Use `awaiting-commit-review` when the working tree is ready for the developer's commit review.
+   - Use `awaiting-merge` once the PR is open and include its URL.
+   - Use `blocked` when an interruption prevents progress and state the reason with the status.
+
+   ```
+   STATUS: <awaiting-commit-review | awaiting-merge | blocked — reason>
+   BRANCH / PR: <branch> / <url | none>
+   SPEC TRACEABILITY:
+     <CLAUSE-ID> -> <TestClass#method>
+   DOCS UPDATED: <paths>
+   VERIFY: <pass | fail + summary>
+   DEVIATIONS FROM PLAN: <none | list>
+   ```
