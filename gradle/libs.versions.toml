@@ -21,7 +21,7 @@ jackson2 = "2.23.0"
 # Kafka clients on application and test runtimes (GHSA-mcr4-qmvw-px4g, GHSA-343h-94h5-c4wr, GHSA-gm45-99xc-r7wv).
 lz4-java = "1.15.0"
 # Checkstyle's Doxia dependency chain (GHSA-6fmv-xxpf-w3cw).
-plexus-utils = "4.2.0"
+plexus-utils = "4.3.0"
 # Kafka clients on application and test runtimes (GHSA-gwq9-9ffj-mvrv, GHSA-xqrx-qh46-34m7, GHSA-q233-g92q-qxp6).
 snappy-java = "1.1.10.12"
 
