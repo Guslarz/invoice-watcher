@@ -21,7 +21,7 @@ runs:
     # Installs only (helmfile version); the tools stay on PATH for the following steps
     - name: Setup helmfile
       if: ${{ inputs.helmfile == 'true' }}
-      uses: helmfile/helmfile-action@62818df621e4726e3da06c567b40c55138e93281 # v2.4.9
+      uses: helmfile/helmfile-action@1738e2ee9e68b757f56ad691567927c3ad61bb7f # v2.5.0
       with:
         helmfile-version: v1.7.3
         helm-version: v4.2.3
